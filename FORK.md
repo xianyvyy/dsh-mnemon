@@ -75,6 +75,10 @@ pnpm --filter dsh-mnemon-source-runtime test
 
 那个失败是**环境限制，不是代码缺陷**：`tests/controller.spec.ts:768`（issue 336，防符号链接穿越）用 `symlinkSync` 造测试夹具，Windows 普通用户创建符号链接会 `EPERM`。两种解决办法：以管理员运行、或打开「开发者模式」后再跑；不修它也不影响功能，只是这条回归在你这台机器上测不到。真要把这条也测上，可以考虑在该用例里对无符号链接权限的环境做 skip（上游因为 CI 跑 Linux 没遇到这个问题）。
 
+> **搬过仓库的话，必须重跑一次 `pnpm install --frozen-lockfile`。** pnpm 的 `node_modules/*` 是指向虚拟店的**绝对**符号链接，`node_modules/.modules.yaml` 里还记着绝对的 `virtualStoreDir`；目录一搬全部失效，
+> 构建会报 `Cannot find module ...\node_modules\tsdown\dist\run.mjs`。2026-12-12 从 `D:\dsh-memory` 迁到 `D:\Engram\dsh-engram` 时踩过：重装（6.5 s）后 `pnpm build` 立刻恢复。
+> 若重装时提示 `The modules directories will be removed and reinstalled from scratch. Proceed?`，那是交互确认，非交互环境用 `--config.confirmModulesPurge=false` 或先删 `node_modules`。
+
 ## 4. 装到本机 DSH 用起来
 
 **先读这条，否则一定踩坑**：这个仓库的包名仍然是 `dsh-mnemon` / `dsh-mnemon-*`，**和官方插件同名**。同一个 profile 里装两份同名 Entry 会导致设置保存失败（上游文档明确警告过「duplicate Mnemon entries prevent Settings from saving」）。
@@ -89,7 +93,7 @@ pnpm pack                                   # 产出 dsh-mnemon-0.5.66.tgz
 # dsh plugin 只是把参数转发给 profile 目录里的 pnpm（已实测 `dsh plugin --help` 确认），
 # 所以本地路径和 tarball 都能装：
 dsh plugin --profile own add <tgz 绝对路径> --save-exact
-dsh plugin --profile own add D:\dsh-memory --save-exact     # 目录形式 = link，改完 rebuild 即生效
+dsh plugin --profile own add D:\Engram\dsh-engram --save-exact     # 目录形式 = link，改完 rebuild 即生效
 ```
 
 目录形式是 pnpm 的 `link:`，**改代码后只需 `pnpm build`，不用重装**——日常迭代走这个；要分发给别的机器再用 `pnpm pack` 的 tarball。
