@@ -63,6 +63,17 @@ pnpm --filter dsh-mnemon-source-runtime build
 pnpm --filter dsh-mnemon-source-runtime test
 ```
 
+**本机实测（2026-12-12，Node v24.11.1 / pnpm 10.33.0 / Windows）**
+
+| 步骤 | 结果 |
+|---|---|
+| `pnpm install --frozen-lockfile` | ✅ 21.7 s（含 6 个原生依赖编译） |
+| `pnpm build` | ✅ 根包 `lib/` 13 个 ESM 文件 1.13 MB + client 1.33 MB，声明文件链接正常 |
+| `pnpm typecheck` | ✅ 无告警 |
+| `pnpm --filter dsh-mnemon-source-runtime test` | ⚠️ 106 通过 / 1 跳过 / **1 失败** |
+
+那个失败是**环境限制，不是代码缺陷**：`tests/controller.spec.ts:768`（issue 336，防符号链接穿越）用 `symlinkSync` 造测试夹具，Windows 普通用户创建符号链接会 `EPERM`。两种解决办法：以管理员运行、或打开「开发者模式」后再跑；不修它也不影响功能，只是这条回归在你这台机器上测不到。真要把这条也测上，可以考虑在该用例里对无符号链接权限的环境做 skip（上游因为 CI 跑 Linux 没遇到这个问题）。
+
 ## 4. 装到本机 DSH 用起来
 
 **先读这条，否则一定踩坑**：这个仓库的包名仍然是 `dsh-mnemon` / `dsh-mnemon-*`，**和官方插件同名**。同一个 profile 里装两份同名 Entry 会导致设置保存失败（上游文档明确警告过「duplicate Mnemon entries prevent Settings from saving」）。
@@ -74,10 +85,13 @@ pnpm --filter dsh-mnemon-source-runtime test
 ```bash
 pnpm build
 pnpm pack                                   # 产出 dsh-mnemon-0.5.66.tgz
-# 你的 DSH 若提供本地包安装入口，两种写法都试一下，记下哪种生效：
+# dsh plugin 只是把参数转发给 profile 目录里的 pnpm（已实测 `dsh plugin --help` 确认），
+# 所以本地路径和 tarball 都能装：
 dsh plugin --profile own add <tgz 绝对路径> --save-exact
-dsh plugin --profile own add file:<tgz 绝对路径> --save-exact
+dsh plugin --profile own add D:\dsh-memory --save-exact     # 目录形式 = link，改完 rebuild 即生效
 ```
+
+目录形式是 pnpm 的 `link:`，**改代码后只需 `pnpm build`，不用重装**——日常迭代走这个；要分发给别的机器再用 `pnpm pack` 的 tarball。
 
 之后所有会话用 `own` profile（`npx @deepseek-ai/dsh web --profile own`）。官方版留在 `web` profile 里，两套互不打架，还能并排比对行为。
 
