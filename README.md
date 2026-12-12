@@ -77,6 +77,10 @@ Every step is explained in the [UI guide](https://github.com/omdsh-dev/dsh-mnemo
 
 The default **Layered strategy** keeps runtime memory resident and reads the other two on demand. The **General strategy** offers every available source within one budget and lets the model decide how to use each. A **memory space** is one named, Provider-backed scope for long-term evidence; the Chinese product term is 记忆空间.
 
+## Memory that iterates itself
+
+This fork adds an opt-in memory evolution pass. With `memoryEvolution.enabled: true`, the Host consolidates Runtime memory on its own: duplicates merge, overlapping entries are rewritten, and an entry whose facts another entry already covers can be dropped. The model only proposes; a deterministic adjudicator keeps every number, path, URL, identifier and negation, never touches USER.md, pinned or branch-scoped entries, rejects a batch that would grow MEMORY.md or leave duplicates, and leaves the whole plan pending when any operation fails. Every applied change is recorded in the review ledger with its before-images and inverse operations, and can be undone. See [Memory evolution](docs/en/reference/workflows.md#memory-evolution).
+
 ## Skills that improve with use
 
 **Skills** is an experimental component for the `SKILL.md` skills DSH loads from your project and your home folder. Its page sits in the Memory System, or in the sidebar on its own.

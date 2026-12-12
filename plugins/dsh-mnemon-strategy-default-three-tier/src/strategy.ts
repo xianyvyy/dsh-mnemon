@@ -93,7 +93,7 @@ export const DEFAULT_THREE_TIER_VIEW_STRATEGY = defineMemoryStrategy({
     maxRoutes: 32,
     maxActions: 32,
     extensionSlots: ['selection', 'projection', 'capture'],
-    workflows: ['idle-review', 'runtime-capacity'],
+    workflows: ['idle-review', 'runtime-capacity', 'memory-evolution'],
   },
   compose(request, sources, contributions = []) {
     const hasReserve = typeof projectionSDK.reserveMemoryProjection === 'function'

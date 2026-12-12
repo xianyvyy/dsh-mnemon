@@ -589,10 +589,24 @@ export function createReviewHandler(input: LiveMnemonRuntime, lifecycle?: Mnemon
       const runtime = scoped(input, payload, lifecycle)
       const ledger = runtime.graph.reviews
       if (endpoint === 'view') return success(ledger.view())
-      if (endpoint !== 'opinion' && endpoint !== 'decide' && endpoint !== 'reopen' && endpoint !== 'reconcile' && endpoint !== 'apply') {
+      if (endpoint === 'evolution-status') {
+        if (lifecycle === undefined) throw new Error('Mnemon memory evolution is unavailable')
+        return success(lifecycle.evolutionStatus(runtime.graph))
+      }
+      if (endpoint !== 'opinion' && endpoint !== 'decide' && endpoint !== 'reopen' && endpoint !== 'reconcile' && endpoint !== 'apply' && endpoint !== 'evolve' && endpoint !== 'undo') {
         return badRequest('unknown review endpoint: ' + endpoint)
       }
       requireWritable(runtime)
+      if (endpoint === 'evolve') {
+        if (lifecycle === undefined) throw new Error('Mnemon memory evolution is unavailable')
+        const guidance = payload.guidance
+        if (guidance !== undefined && typeof guidance !== 'string') throw new Error('the evolution guidance must be a string')
+        return success(await lifecycle.evolve(runtime.graph, runtime.scope, signal ?? new AbortController().signal, guidance === undefined ? {} : { guidance }))
+      }
+      if (endpoint === 'undo') {
+        if (lifecycle === undefined) throw new Error('Mnemon memory evolution is unavailable')
+        return success(await lifecycle.undoEvolution(runtime.graph, runtime.scope, String(payload.id ?? ''), signal ?? new AbortController().signal))
+      }
       if (endpoint === 'opinion') {
         const author = payload.author === 'agent' ? 'agent' : 'user'
         return success(await ledger.withExclusive(() => ledger.addOpinion(String(payload.id ?? ''), author, String(payload.text ?? ''))))

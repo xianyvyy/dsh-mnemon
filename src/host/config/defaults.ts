@@ -9,6 +9,7 @@ import { RUNTIME_MEMORY_LIMIT_MAX_BYTES, RUNTIME_MEMORY_LIMITS } from 'dsh-mnemo
 import {
   DEFAULT_IDLE_REVIEW,
   DEFAULT_IDLE_REVIEW_MS,
+  DEFAULT_MEMORY_EVOLUTION,
   DEFAULT_RUNTIME_MAINTENANCE_MAX_TOKENS,
   DEFAULT_SKILLS_CONFIG,
   DOCUMENTS_DEFAULT_LIMIT_BYTES,
@@ -23,6 +24,7 @@ export {
   DEFAULT_EMBEDDING_PROTOCOL,
   DEFAULT_IDLE_REVIEW,
   DEFAULT_IDLE_REVIEW_MS,
+  DEFAULT_MEMORY_EVOLUTION,
   DEFAULT_RUNTIME_MAINTENANCE_MAX_TOKENS,
   DEFAULT_SKILLS_CONFIG,
   DOCUMENTS_DEFAULT_LIMIT_BYTES,
@@ -50,6 +52,15 @@ export const IDLE_REVIEW_BOUNDS = Object.freeze({
   globalMaxPerDay: { min: 0, max: 2_000 },
   maxContextChars: { min: 1_000, max: 1_000_000 },
   maxTokens: { min: 128, max: 131_072 },
+})
+
+export const MEMORY_EVOLUTION_BOUNDS = Object.freeze({
+  minIntervalMs: { min: 60_000, max: 604_800_000 },
+  debounceMs: { min: 5_000, max: 3_600_000 },
+  maxOperationsPerRun: { min: 1, max: 40 },
+  maxEntriesPerRun: { min: 1, max: 200 },
+  maxRunsPerDay: { min: 0, max: 100 },
+  minCoverage: { min: 0.5, max: 1 },
 })
 
 export const DEFAULT_RUNTIME_MEMORY_LIMIT_BYTES = RUNTIME_MEMORY_LIMITS.memory

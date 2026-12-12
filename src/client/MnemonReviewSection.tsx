@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
 import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import { type ClientConnectionHandle, type MnemonReconcileOperation, type MnemonReviewEntry, type MnemonReviewLedgerView, type MnemonReviewStatus } from '../host/protocol.ts'
+import { type ClientConnectionHandle, type MnemonEvolutionStatus, type MnemonReconcileOperation, type MnemonReviewEntry, type MnemonReviewLedgerView, type MnemonReviewStatus } from '../host/protocol.ts'
 import { MnemonClient } from './api.ts'
 import { Reveal } from './feedback.tsx'
 import type { MnemonTranslate } from './locales.ts'
@@ -15,6 +15,8 @@ export interface MnemonReviewSectionProps {
   sessionId?: string
   workspaceId?: string
   disabled: boolean
+  syncEnabled?: boolean
+  evolutionEnabled?: boolean
   onApplied?: () => void
   t: MnemonTranslate
 }
@@ -70,11 +72,24 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
   const [guidance, setGuidance] = useState('')
   const [chosen, setChosen] = useState<Record<string, number[]>>({})
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [evolutionStatus, setEvolutionStatus] = useState<MnemonEvolutionStatus | null>(null)
+  const [statusTick, setStatusTick] = useState(0)
 
   const refresh = useCallback(async (): Promise<void> => {
     if (client === null) return
     setLedger(await client.reviewLedger())
-  }, [client])
+    if (props.evolutionEnabled === true) {
+      setEvolutionStatus(await client.evolutionStatus().catch(() => null))
+      setStatusTick(value => value + 1)
+    }
+  }, [client, props.evolutionEnabled])
+
+  useEffect(() => {
+    if (client === null || props.evolutionEnabled !== true) return
+    let active = true
+    client.evolutionStatus().then(value => { if (active) setEvolutionStatus(value) }).catch(() => { if (active) setEvolutionStatus(null) })
+    return () => { active = false }
+  }, [client, props.evolutionEnabled, statusTick])
 
   useEffect(() => {
     if (client === null) return
@@ -135,6 +150,47 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
       .finally(() => setBusy(null))
   }
 
+  const runEvolution = (): void => {
+    if (client === null) return
+    setBusy('evolution')
+    setFailed(null)
+    setComplaint(null)
+    setNotice(null)
+    void client.evolveNow(guidance)
+      .then(async result => {
+        if (result.action === 'failed') {
+          setFailed(result.reasons.length === 0 ? t('review.none') : result.reasons.join('; '))
+          return
+        }
+        const parts = [result.action === 'applied'
+          ? t('review.evolved', { count: result.applied })
+          : result.action === 'pending'
+            ? t('review.evolutionPending', { count: result.rejected })
+            : result.action === 'planned'
+              ? t('review.evolutionProposed', { count: result.rejected + result.applied })
+              : t('review.none')]
+        if (result.reasons.length > 0) parts.push(result.reasons.join('; '))
+        setNotice(parts.join(' '))
+        setLedger(await client.reviewLedger())
+      })
+      .catch(reason => setFailed(message(reason)))
+      .finally(() => setBusy(null))
+  }
+
+  const undo = (entry: MnemonReviewEntry): void => {
+    if (client === null) return
+    setBusy('undo:' + entry.id)
+    setFailed(null)
+    setNotice(null)
+    void client.undoEvolution(entry.id)
+      .then(async () => {
+        setNotice(t('review.undoneAt', { time: stamp(new Date().toISOString()) }))
+        setLedger(await client.reviewLedger())
+      })
+      .catch(reason => setFailed(message(reason)))
+      .finally(() => setBusy(null))
+  }
+
   const leaveOpinion = (id: string): void => {
     const text = opinion.trim()
     if (text === '') return
@@ -181,6 +237,7 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
         <div className={css.reviewTitle}>
           <strong>{entry.title}</strong>
           <Tag tone={STATUS_TONE[entry.status]}>{t(STATUS_KEY[entry.status])}</Tag>
+          {entry.origin !== undefined && <Tag tone="quiet">{t(entry.origin === 'evolution' ? 'review.originEvolution' : 'review.originSync')}</Tag>}
         </div>
         <div className={css.rowActions}>
           <Button variant="ghost" size="sm" onClick={() => { setOpenId(open ? null : entry.id) }}>{open ? t('review.collapse') : t('review.expand')}</Button>
@@ -195,6 +252,8 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
             {busy === entry.id
               ? t('review.applying')
               : selection.length > 0 && selection.length < remaining.length ? t('review.applyCount', { count: selection.length }) : t('review.apply')}</Button>}
+          {entry.origin === 'evolution' && entry.undoneAt === undefined && appliedCount > 0 && <Button variant="ghost" size="sm" disabled={busy !== null || props.disabled}
+            onClick={() => { undo(entry) }}>{busy === 'undo:' + entry.id ? t('review.undoing') : t('review.undo')}</Button>}
           {entry.status !== 'pending' && <Button variant="ghost" size="sm" disabled={busy !== null}
             onClick={() => { submit(entry.id, api => api.reopenReview(entry.id)) }}>{t('review.reopen')}</Button>}
         </div>
@@ -203,10 +262,15 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
       {entry.foreignMachines.length > 0 && <small>{t('review.foreign', { machines: entry.foreignMachines.join(', ') })}</small>}
       {entry.appliedAt !== undefined && <small className={css.syncSuccess}>{t('review.appliedAt', { time: stamp(entry.appliedAt) })}</small>}
       {appliedCount > 0 && <small>{t('review.appliedCount', { count: appliedCount, total: entry.operations.length })}</small>}
+      {entry.undoneAt !== undefined && <small className={css.syncSuccess}>{t('review.undoneAt', { time: stamp(entry.undoneAt) })}</small>}
+      {entry.undoFailure !== undefined && <p className={css.error} role="alert">{t('review.undoFailed', { error: entry.undoFailure })}</p>}
       {entry.failure !== undefined && <p className={css.error} role="alert">{t('review.applyFailed', { error: entry.failure })}</p>}
       {entry.status === 'rejected' && <small>{t('review.rejectedHint')}</small>}
       <Reveal>{open && <div className={css.reviewDetails}>
         <p>{entry.summary}</p>
+        {entry.auto !== undefined && entry.auto.reasons.length > 0 && <ul className={css.reviewOperations}>
+          {entry.auto.reasons.map((reason, index) => <li key={index}><small>{reason}</small></li>)}
+        </ul>}
         {entry.status === 'accepted' && <div className={css.reviewSelection}>
           <small>{t('review.selectHint')}</small>
           <div className={css.rowActions}>
@@ -255,11 +319,17 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
     </div>
   }
 
+  const syncEnabled = props.syncEnabled ?? true
+  const evolutionEnabled = props.evolutionEnabled === true
+  const title = evolutionEnabled && !syncEnabled ? t('config.evolutionTitle') : t('config.reconcileTitle')
+  const hint = evolutionEnabled && !syncEnabled ? t('config.evolutionDescription') : t('config.reconcileDescription')
   return <div className={css.syncRow} role="group" aria-labelledby="mnemon-review-heading">
-    <SettingRow title={t('config.reconcileTitle')} titleId="mnemon-review-heading" hint={t('config.reconcileDescription')}>
+    <SettingRow title={title} titleId="mnemon-review-heading" hint={hint}>
       <div className={css.rowActions}>
-        <Button variant="outline" size="sm" disabled={props.disabled || client === null || busy !== null}
-          onClick={runReconcile}>{busy === 'reconcile' ? t('review.reconciling') : t('review.reconcile')}</Button>
+        {evolutionEnabled && <Button variant="outline" size="sm" disabled={props.disabled || client === null || busy !== null}
+          onClick={runEvolution}>{busy === 'evolution' ? t('review.evolving') : t('review.evolve')}</Button>}
+        {syncEnabled && <Button variant="outline" size="sm" disabled={props.disabled || client === null || busy !== null}
+          onClick={runReconcile}>{busy === 'reconcile' ? t('review.reconciling') : t('review.reconcile')}</Button>}
         <Button variant="ghost" size="sm" disabled={client === null || busy !== null}
           onClick={() => { submit('load', refresh) }}>{t('review.refresh')}</Button>
       </div>
@@ -273,6 +343,10 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
     <div className={css.syncState} aria-live="polite">
       <span>{pending === 0 ? t('review.empty') : t('review.pending', { count: pending })}</span>
     </div>
+    {props.evolutionEnabled === true && evolutionStatus !== null && <div className={css.syncState} aria-live="polite">
+      <span>{t('review.evolutionStatus', { runs: evolutionStatus.runsToday, max: evolutionStatus.maxRunsPerDay })}</span>
+      {evolutionStatus.blocked !== undefined && <span>{t('review.evolutionBlocked', { reason: evolutionStatus.blocked })}</span>}
+    </div>}
     <Reveal>{complaint !== null && <p className={css.error} role="alert">{complaint}</p>}</Reveal>
     <Reveal>{failed !== null && <p className={css.error} role="alert">{t('review.failed', { error: failed })}</p>}</Reveal>
     <Reveal>{notice !== null && <p className={css.syncSuccess} role="status">{notice}</p>}</Reveal>

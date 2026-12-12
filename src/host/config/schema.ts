@@ -22,6 +22,7 @@ import {
   DEFAULT_IDLE_REVIEW,
   DEFAULT_IDLE_REVIEW_MS,
   DEFAULT_INTERACTION_CONFIG,
+  DEFAULT_MEMORY_EVOLUTION,
   DEFAULT_RECALL_CANDIDATE_MULTIPLIER,
   DEFAULT_RECALL_HIGH_SCORE_THRESHOLD,
   DEFAULT_RECALL_LIMIT,
@@ -39,6 +40,7 @@ import {
   DOCUMENTS_MAX_LIMIT_BYTES,
   IDLE_REVIEW_BOUNDS,
   MAX_IDLE_REVIEW_MS,
+  MEMORY_EVOLUTION_BOUNDS,
   MAX_RECALL_LIMIT,
   MAX_RUNTIME_MAINTENANCE_MAX_TOKENS,
   MAX_RUNTIME_MEMORY_LIMIT_BYTES,
@@ -272,6 +274,18 @@ export const IdleReviewSchema = z.object({
   maxTokens: z.number().step(1).min(IDLE_REVIEW_BOUNDS.maxTokens.min).max(IDLE_REVIEW_BOUNDS.maxTokens.max).default(DEFAULT_IDLE_REVIEW.maxTokens),
 })
 
+export const MemoryEvolutionSchema = z.object({
+  enabled: z.boolean().default(DEFAULT_MEMORY_EVOLUTION.enabled),
+  autoApply: z.boolean().default(DEFAULT_MEMORY_EVOLUTION.autoApply),
+  minIntervalMs: z.number().step(1).min(MEMORY_EVOLUTION_BOUNDS.minIntervalMs.min).max(MEMORY_EVOLUTION_BOUNDS.minIntervalMs.max).default(DEFAULT_MEMORY_EVOLUTION.minIntervalMs),
+  debounceMs: z.number().step(1).min(MEMORY_EVOLUTION_BOUNDS.debounceMs.min).max(MEMORY_EVOLUTION_BOUNDS.debounceMs.max).default(DEFAULT_MEMORY_EVOLUTION.debounceMs),
+  maxOperationsPerRun: z.number().step(1).min(MEMORY_EVOLUTION_BOUNDS.maxOperationsPerRun.min).max(MEMORY_EVOLUTION_BOUNDS.maxOperationsPerRun.max).default(DEFAULT_MEMORY_EVOLUTION.maxOperationsPerRun),
+  maxEntriesPerRun: z.number().step(1).min(MEMORY_EVOLUTION_BOUNDS.maxEntriesPerRun.min).max(MEMORY_EVOLUTION_BOUNDS.maxEntriesPerRun.max).default(DEFAULT_MEMORY_EVOLUTION.maxEntriesPerRun),
+  maxRunsPerDay: z.number().step(1).min(MEMORY_EVOLUTION_BOUNDS.maxRunsPerDay.min).max(MEMORY_EVOLUTION_BOUNDS.maxRunsPerDay.max).default(DEFAULT_MEMORY_EVOLUTION.maxRunsPerDay),
+  minCoverage: z.number().min(MEMORY_EVOLUTION_BOUNDS.minCoverage.min).max(MEMORY_EVOLUTION_BOUNDS.minCoverage.max).default(DEFAULT_MEMORY_EVOLUTION.minCoverage),
+  allowRemove: z.boolean().default(DEFAULT_MEMORY_EVOLUTION.allowRemove),
+})
+
 const MemoryParticipationModeSchema = z.union(['off', 'manual', 'automatic'] as const)
 const MemoryLayerConfigSchema = z.object({
   enabled: z.boolean(),
@@ -349,6 +363,7 @@ export const Config: z<SharedConfig> = z.object({
   writebackMode: z.union(['guided', 'off'] as const).default('guided'),
   idleReviewMs: z.number().step(1).min(MIN_IDLE_REVIEW_MS).max(MAX_IDLE_REVIEW_MS).default(DEFAULT_IDLE_REVIEW_MS),
   idleReview: IdleReviewSchema.default(DEFAULT_IDLE_REVIEW),
+  memoryEvolution: MemoryEvolutionSchema.default(DEFAULT_MEMORY_EVOLUTION),
   conversationInteraction: z.object({
     toolviews: z.boolean().default(false),
     turnBar: z.boolean().default(DEFAULT_INTERACTION_CONFIG.turnBar),

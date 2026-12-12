@@ -104,7 +104,7 @@ export interface MemorySourceManifest {
   management?: MemoryManagementDescriptor
 }
 
-export const MEMORY_STRATEGY_WORKFLOWS = ['idle-review', 'runtime-capacity'] as const
+export const MEMORY_STRATEGY_WORKFLOWS = ['idle-review', 'runtime-capacity', 'memory-evolution'] as const
 export type MemoryStrategyWorkflow = typeof MEMORY_STRATEGY_WORKFLOWS[number]
 
 export interface MemoryStrategyManifest {

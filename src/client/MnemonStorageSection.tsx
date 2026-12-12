@@ -128,6 +128,7 @@ export function MnemonStorageSection(props: MnemonStorageSectionProps): JSX.Elem
   const sync = useLive(props.value?.syncEnabled === true, async value => {
     await props.scope.mutate([{ op: 'set', path: ['syncEnabled'], value }])
   })
+  const evolutionEnabled = props.value?.memoryEvolution?.enabled === true
   const documentsScope = useLive<'storage' | 'global'>(props.value?.documentsScope === 'global' ? 'global' : 'storage', async value => {
     await props.scope.mutate([{ op: 'set', path: ['documentsScope'], value }])
   })
@@ -247,8 +248,8 @@ export function MnemonStorageSection(props: MnemonStorageSectionProps): JSX.Elem
         {...(props.workspaceId === undefined ? {} : { workspaceId: props.workspaceId })} disabled={props.disabled} enabled={sync.value} onEnabled={sync.set}
         {...(props.onDataChanged === undefined ? {} : { onMerged: props.onDataChanged })} t={t} />
       <WriteFailure error={sync.failed} t={t} />
-      {sync.value && <MnemonReviewSection {...(props.client === undefined ? {} : { client: props.client })} {...(props.connection === undefined ? {} : { connection: props.connection })} {...(props.sessionId === undefined ? {} : { sessionId: props.sessionId })}
-        {...(props.workspaceId === undefined ? {} : { workspaceId: props.workspaceId })} disabled={props.disabled}
+      {(sync.value || evolutionEnabled) && <MnemonReviewSection {...(props.client === undefined ? {} : { client: props.client })} {...(props.connection === undefined ? {} : { connection: props.connection })} {...(props.sessionId === undefined ? {} : { sessionId: props.sessionId })}
+        {...(props.workspaceId === undefined ? {} : { workspaceId: props.workspaceId })} disabled={props.disabled} syncEnabled={sync.value} evolutionEnabled={evolutionEnabled}
         {...(props.onDataChanged === undefined ? {} : { onApplied: props.onDataChanged })} t={t} />}
     </div>
   </section>

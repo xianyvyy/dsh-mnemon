@@ -129,6 +129,25 @@ describe('Mnemon settings bridge', () => {
     expect(settings.mutate).not.toHaveBeenCalled()
   })
 
+  it('accepts the memory evolution switches and rejects an unknown subfield', async () => {
+    const mutate = vi.fn(async () => {})
+    const settings = {
+      writable: true,
+      register: vi.fn(),
+      mutate,
+      describe: () => [{ ns: 'mnemon', value: {}, revision: 0, applies: 'live' as const }],
+    } as unknown as HostSettingsService
+    const handler = createSettingsHandler(settings)
+    await expect(handler('mutate', { ops: [
+      { op: 'set', path: ['memoryEvolution', 'enabled'], value: true },
+      { op: 'set', path: ['memoryEvolution', 'autoApply'], value: false },
+    ] })).resolves.toMatchObject({ ok: true })
+    expect(mutate).toHaveBeenCalledTimes(1)
+    await expect(handler('mutate', { ops: [{ op: 'set', path: ['memoryEvolution', 'unknown'], value: true }] }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'settings-rejected' } })
+    expect(mutate).toHaveBeenCalledTimes(1)
+  })
+
   it('accepts only Boolean Layer switches from the Web settings surface', async () => {
     const mutate = vi.fn(async () => {})
     const settings = {

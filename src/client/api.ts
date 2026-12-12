@@ -23,6 +23,8 @@ import {
   type MnemonPackImportResult,
   type MnemonPackPreview,
   type MnemonPackTarget,
+  type MnemonEvolutionResult,
+  type MnemonEvolutionStatus,
   type MnemonReconcileResult,
   type MnemonReviewApplyResult,
   type MnemonReviewEntry,
@@ -239,6 +241,19 @@ export class MnemonClient {
 
   applyReview(id: string, operations?: number[]): Promise<MnemonReviewApplyResult> {
     return this.call(MNEMON_REVIEW_CHANNEL, 'apply', this.scoped({ id, ...(operations === undefined ? {} : { operations }) }))
+  }
+
+  evolutionStatus(): Promise<MnemonEvolutionStatus> {
+    return this.call(MNEMON_REVIEW_CHANNEL, 'evolution-status', this.scoped({}))
+  }
+
+  evolveNow(guidance?: string): Promise<MnemonEvolutionResult> {
+    const text = guidance?.trim() ?? ''
+    return this.call(MNEMON_REVIEW_CHANNEL, 'evolve', this.scoped(text === '' ? {} : { guidance: text }))
+  }
+
+  undoEvolution(id: string): Promise<MnemonReviewEntry> {
+    return this.call(MNEMON_REVIEW_CHANNEL, 'undo', this.scoped({ id }))
   }
 
   syncStatus(): Promise<MnemonSyncStatus> {

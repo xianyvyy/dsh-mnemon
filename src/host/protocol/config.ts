@@ -127,6 +127,30 @@ export interface ResolvedIdleReviewConfig {
   maxTokens: number
 }
 
+export const DEFAULT_MEMORY_EVOLUTION = {
+  enabled: false,
+  autoApply: true,
+  minIntervalMs: 21_600_000,
+  debounceMs: 60_000,
+  maxOperationsPerRun: 8,
+  maxEntriesPerRun: 20,
+  maxRunsPerDay: 8,
+  minCoverage: 0.85,
+  allowRemove: true,
+} satisfies ResolvedMemoryEvolutionConfig
+
+export interface ResolvedMemoryEvolutionConfig {
+  enabled: boolean
+  autoApply: boolean
+  minIntervalMs: number
+  debounceMs: number
+  maxOperationsPerRun: number
+  maxEntriesPerRun: number
+  maxRunsPerDay: number
+  minCoverage: number
+  allowRemove: boolean
+}
+
 export interface Config {
   storageScope?: StorageScopeKind
   runtimeUserScope?: 'storage' | 'global'
@@ -158,6 +182,7 @@ export interface Config {
   writebackMode?: 'guided' | 'off'
   idleReviewMs?: number
   idleReview?: Partial<ResolvedIdleReviewConfig>
+  memoryEvolution?: Partial<ResolvedMemoryEvolutionConfig>
   conversationInteraction?: {
     /** @deprecated Switches nothing. Stored profiles may still hold it; the resolved config leaves it out. */
     toolviews?: boolean
@@ -221,6 +246,7 @@ export interface ResolvedConfig {
   writebackMode: 'guided' | 'off'
   idleReviewMs: number
   idleReview: ResolvedIdleReviewConfig
+  memoryEvolution: ResolvedMemoryEvolutionConfig
   conversationInteraction: {
     turnBar: boolean
     saveAction: boolean

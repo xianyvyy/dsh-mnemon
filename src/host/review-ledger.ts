@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { StorageRoot } from './config/index.ts'
 import { writeAtomicJsonSync } from './fs-atomic.ts'
-import type { MnemonReviewEntry, MnemonReviewLedgerView, MnemonReviewOpinion, MnemonReviewStatus } from './protocol.ts'
+import type { MnemonReviewAutoDecision, MnemonReviewBeforeImage, MnemonReviewEntry, MnemonReviewLedgerView, MnemonReviewOpinion, MnemonReviewOrigin, MnemonReviewStatus } from './protocol.ts'
 
 export const MNEMON_REVIEW_DIRECTORY = 'state'
 export const MNEMON_REVIEW_FILE = 'review-ledger.json'
@@ -64,6 +64,34 @@ function parseOpinions(value: unknown): MnemonReviewOpinion[] {
   return opinions
 }
 
+const IMPORTANCE: ReadonlySet<string> = new Set(['critical', 'normal', 'low'])
+
+function parseAutoDecision(value: unknown): MnemonReviewAutoDecision | undefined {
+  const auto = record(value)
+  if (auto === undefined || auto.policy !== 'safe-v1') return undefined
+  const applied = Number.isInteger(auto.applied) && (auto.applied as number) >= 0 ? auto.applied as number : 0
+  const rejected = Number.isInteger(auto.rejected) && (auto.rejected as number) >= 0 ? auto.rejected as number : 0
+  const reasons = strings(auto.reasons, 40)
+  return { policy: 'safe-v1', applied, rejected, reasons }
+}
+
+function parseBeforeImages(value: unknown): MnemonReviewBeforeImage[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const images: MnemonReviewBeforeImage[] = []
+  for (const raw of value) {
+    const image = record(raw)
+    if (image === undefined || image.target !== 'memory' || typeof image.content !== 'string') continue
+    if (typeof image.importance !== 'string' || !IMPORTANCE.has(image.importance)) continue
+    const branches = image.branches === undefined ? undefined : strings(image.branches, 100)
+    images.push({ target: 'memory', content: image.content, importance: image.importance as MnemonReviewBeforeImage['importance'], ...(branches === undefined ? {} : { branches }) })
+  }
+  return images.length === value.length ? images : undefined
+}
+
+function parseOrigin(value: unknown): MnemonReviewOrigin | undefined {
+  return value === 'sync' || value === 'evolution' ? value : undefined
+}
+
 function parseEntry(value: unknown): MnemonReviewEntry | undefined {
   const entry = record(value)
   if (entry === undefined || typeof entry.id !== 'string' || entry.id.trim() === '') return undefined
@@ -71,6 +99,10 @@ function parseEntry(value: unknown): MnemonReviewEntry | undefined {
   if (!Array.isArray(entry.operations)) return undefined
   const machine = record(entry.machine) ?? {}
   const createdAt = typeof entry.createdAt === 'string' ? entry.createdAt : new Date().toISOString()
+  const auto = parseAutoDecision(entry.auto)
+  const before = parseBeforeImages(entry.before)
+  const inverse = Array.isArray(entry.inverse) ? entry.inverse as MnemonReviewEntry['inverse'] : undefined
+  const origin = parseOrigin(entry.origin)
   return {
     id: entry.id,
     createdAt,
@@ -82,12 +114,18 @@ function parseEntry(value: unknown): MnemonReviewEntry | undefined {
     foreignMachines: strings(entry.foreignMachines, 32),
     operations: entry.operations as MnemonReviewEntry['operations'],
     opinions: parseOpinions(entry.opinions),
+    ...(origin === undefined ? {} : { origin }),
+    ...(auto === undefined ? {} : { auto }),
+    ...(before === undefined ? {} : { before }),
+    ...(inverse === undefined ? {} : { inverse }),
     ...(typeof entry.decidedAt === 'string' ? { decidedAt: entry.decidedAt } : {}),
     ...(typeof entry.appliedAt === 'string' ? { appliedAt: entry.appliedAt } : {}),
     ...(Array.isArray(entry.appliedOperations)
       ? { appliedOperations: entry.appliedOperations.filter((index): index is number => Number.isInteger(index) && index >= 0) }
       : {}),
     ...(typeof entry.failure === 'string' ? { failure: text(entry.failure) } : {}),
+    ...(typeof entry.undoneAt === 'string' ? { undoneAt: entry.undoneAt } : {}),
+    ...(typeof entry.undoFailure === 'string' ? { undoFailure: text(entry.undoFailure) } : {}),
   }
 }
 
@@ -151,20 +189,37 @@ export class MnemonReviewLedger {
     return structuredClone(this.snapshot().byId.get(id))
   }
 
-  create(input: { title: string; summary: string; machine: { id: string; label: string }; foreignMachines: string[]; operations: MnemonReviewEntry['operations'] }): MnemonReviewEntry {
+  create(input: {
+    title: string
+    summary: string
+    machine: { id: string; label: string }
+    foreignMachines: string[]
+    operations: MnemonReviewEntry['operations']
+    status?: Exclude<MnemonReviewStatus, 'pending'>
+    origin?: MnemonReviewOrigin
+    auto?: MnemonReviewAutoDecision
+    before?: MnemonReviewBeforeImage[]
+    inverse?: MnemonReviewEntry['inverse']
+  }): MnemonReviewEntry {
     return this.withFileLock(() => {
       const at = new Date().toISOString()
+      const status = input.status ?? 'pending'
       const entry: MnemonReviewEntry = {
         id: randomUUID(),
         createdAt: at,
         updatedAt: at,
-        status: 'pending',
+        status,
         title: text(input.title, 200),
         summary: text(input.summary),
         machine: { id: text(input.machine.id, 120), label: text(input.machine.label, 200) },
         foreignMachines: strings(input.foreignMachines, 32),
         operations: structuredClone(input.operations),
         opinions: [],
+        ...(input.origin === undefined ? {} : { origin: input.origin }),
+        ...(input.auto === undefined ? {} : { auto: structuredClone(input.auto) }),
+        ...(input.before === undefined ? {} : { before: structuredClone(input.before) }),
+        ...(input.inverse === undefined ? {} : { inverse: structuredClone(input.inverse) }),
+        ...(status === 'pending' ? {} : { decidedAt: at }),
       }
       this.save([entry, ...this.snapshot().entries])
       return structuredClone(entry)
@@ -202,6 +257,15 @@ export class MnemonReviewLedger {
       return failure === undefined
         ? { ...rest, appliedAt: new Date().toISOString(), appliedOperations: done }
         : { ...rest, appliedOperations: done, failure }
+    })
+  }
+
+  undone(id: string, failure?: string): MnemonReviewEntry {
+    return this.update(id, entry => {
+      const { undoneAt: _undoneAt, undoFailure: _undoFailure, ...rest } = entry
+      return failure === undefined
+        ? { ...rest, undoneAt: new Date().toISOString() }
+        : { ...rest, undoFailure: text(failure) }
     })
   }
 
@@ -265,7 +329,7 @@ export class MnemonReviewLedger {
     this.cached = undefined
     const parsed = JSON.parse(readFileSync(this.ledgerPath, 'utf8')) as unknown
     const file = record(parsed)
-    if (file?.version !== 1 || !Array.isArray(file.entries)) {
+    if ((file?.version !== 1 && file?.version !== 2) || !Array.isArray(file.entries)) {
       throw new Error('review ledger is invalid: ' + this.ledgerPath)
     }
     const entries: MnemonReviewEntry[] = []
@@ -289,7 +353,7 @@ export class MnemonReviewLedger {
       ...entries.filter(entry => entry.status === 'pending'),
       ...entries.filter(entry => entry.status !== 'pending'),
     ].slice(0, MAX_REVIEW_ENTRIES)
-    writeAtomicJsonSync(this.ledgerPath, { version: 1, entries: kept })
+    writeAtomicJsonSync(this.ledgerPath, { version: 2, entries: kept })
     try {
       const info = statSync(this.ledgerPath)
       this.cached = {

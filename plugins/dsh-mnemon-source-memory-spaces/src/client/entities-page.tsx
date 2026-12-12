@@ -250,7 +250,7 @@ export function EntitiesPage(props: { client: MemorySpacesPageClient; revision: 
           <form className={css.entitySearch} onSubmit={submit}><SearchField label={t('entities.nameAria')} value={entity} onChange={event => { setEntity(event.target.value); setEntityFilter(event.target.value); setVisibleEntityLimit(ENTITY_RAIL_PAGE) }} onKeyDown={event => { if (event.key === 'Escape' && entityFilter !== '') { event.preventDefault(); setEntityFilter('') } }} placeholder={t('entities.placeholder')} /><button type="submit" className={css.secondaryButton} disabled={entity.trim() === ''}>{t('entities.action')}</button></form>
           <div className={css.entityHeading}><span>{t('entities.top')}</span><small>{entityFilter === '' ? t('entities.frequency') : t('entities.filterHint')}</small></div>
           {railPlaceholder && <div className={css.entityList} aria-hidden="true" data-placeholder="">{Array.from({ length: 8 }, (_, index) => <span key={index} className={css.entityRailSkeleton} />)}</div>}
-          <div className={css.entityList}>{visibleEntities.map(item => <button key={item.entity} type="button" aria-pressed={selectedKey === normalizeEntityKey(item.entity)} onClick={() => select(item.entity)}><span>{item.entity}</span><strong>{item.count}</strong></button>)}</div>
+          <div className={css.entityList}>{visibleEntities.map(item => <button key={item.entity} type="button" title={item.entity} aria-pressed={selectedKey === normalizeEntityKey(item.entity)} onClick={() => select(item.entity)}><span>{item.entity}</span><strong>{item.count}</strong></button>)}</div>
           {visibleEntities.length > 0 && filteredItems.length > visibleEntityLimit && <ProgressiveFooter compact visible={visibleEntities.length} total={filteredItems.length} pageSize={ENTITY_RAIL_PAGE} onMore={() => setVisibleEntityLimit(value => value + ENTITY_RAIL_PAGE)} />}
           {rail === null && railError !== null && <div className={appearanceClass(css.inlineError, css.entityRetry)} role="alert"><span>{railError}</span><button type="button" className={css.secondaryButton} onClick={() => void loadRail()}>{t('entities.retry')}</button></div>}
           {rail !== null && items.length === 0 && <p className={css.muted}>{t('entities.emptyRail')}</p>}
@@ -262,7 +262,7 @@ export function EntitiesPage(props: { client: MemorySpacesPageClient; revision: 
           {selected !== undefined && nothingFound && <EmptyState glyph="0" title={t('entities.emptyTitle')}>{t('entities.emptyText')}</EmptyState>}
           {selected !== undefined && !nothingFound && <>
             <div className={css.entitySection}>
-              <div className={css.sectionHeading}><div><h3>{memories?.entity ?? selected}</h3><span>{t('entities.memoriesHint')}</span></div>{memoryTotal !== undefined && <strong>{memoryTotal}</strong>}</div>
+              <div className={`${css.sectionHeading} ${css.entitySectionHeading}`}><div><h3>{memories?.entity ?? selected}</h3><span>{t('entities.memoriesHint')}</span></div>{memoryTotal !== undefined && <strong>{memoryTotal}</strong>}</div>
               <div className={css.entitySectionBody}>
                 {memoriesError !== null && <div className={appearanceClass(css.inlineError, css.entityRetry)} role="alert"><span>{memoriesError}</span><button type="button" className={css.secondaryButton} onClick={() => loadSelection(selected, memories !== null)}>{t('entities.retry')}</button></div>}
                 {memoryPlaceholder && <InsightSkeletons count={Math.min(3, Math.max(1, railCount ?? 3))} />}
@@ -273,7 +273,7 @@ export function EntitiesPage(props: { client: MemorySpacesPageClient; revision: 
             </div>
             {split && <div className={css.entitySection}>
               <div className={css.entityRelatedHead}>
-                <div className={css.sectionHeading}><div><h3 id={`${relatedId}-title`}>{t('entities.relatedTitle')}</h3><span>{t('entities.relatedHint')}</span></div>{relatedShown && related !== null && <strong>{related.items.length}</strong>}</div>
+                <div className={`${css.sectionHeading} ${css.entitySectionHeading}`}><div><h3 id={`${relatedId}-title`}>{t('entities.relatedTitle')}</h3><span>{t('entities.relatedHint')}</span></div>{relatedShown && related !== null && <strong>{related.items.length}</strong>}</div>
                 {!relatedAuto && <button type="button" className={css.secondaryButton} aria-expanded={relatedShown} aria-controls={`${relatedId}-list`} onClick={relatedShown ? hideRelated : findRelated}>{t(relatedShown ? 'entities.hideRelated' : 'entities.findRelated')}</button>}
               </div>
               <div id={`${relatedId}-list`} role="region" aria-labelledby={`${relatedId}-title`} className={css.entitySectionBody} hidden={!relatedShown}>

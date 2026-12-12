@@ -366,6 +366,36 @@ conservative maintenance decision, one layer per pass
 
 The admission check is deliberately structural rather than an LLM classification, so an eligible but ordinary checkpoint starts no background model. The review Agent's tools are exactly `mnemon_document_search`, `mnemon_runtime_memory` and `mnemon_document_create`, without the runtime tool when `idleReview.runtimeMemory` is `false`. The review guard holds each pass to one layer: the first Document creation or working-memory change it admits claims the pass, and the other is refused even if that first call fails; USER.md changes stay independent. “At most one” document or runtime memory change is still enforced by the persona, not by a Host mutation counter. Memory Spaces receive review output only later, through working-memory capacity archiving and Document cold archiving. While Agent Teams tools are installed, review pauses unless `idleReview.agentTeams: scoped`; the Status page says so while it is paused. Background watermarks are not yet persisted, so a Host restart loses accumulated signals that have not been processed.
 
+## Memory Evolution
+
+Idle review captures new facts. Memory evolution is the second half: with `memoryEvolution.enabled` on, and a main Strategy that declares `memory-evolution`, the Host periodically consolidates the Runtime memory that already exists. It is off by default.
+
+```text
+a memory write in a turn, an idle review that wrote something, or “Evolve now”
+  -> debounce, minimum interval, daily budget, one run per storage root
+  -> read the Runtime snapshot and the Documents index (Documents are evidence only)
+  -> planner with no tools proposes runtime-replace / runtime-remove operations
+  -> deterministic adjudication (see below)
+  -> every operation passes and autoApply is on
+       -> apply through Source management with revision fences
+       -> ledger entry accepted, with before-images and inverse operations
+  -> any operation fails
+       -> ledger entry stays pending, with one reason per rejected operation
+```
+
+The adjudicator is what replaces a person's review:
+
+- only `target=memory`; USER.md is never touched;
+- pinned and branch-scoped entries are never touched;
+- a replacement may not lower importance, and must keep every number, path, URL, identifier and negation from the old entry, plus `memoryEvolution.minCoverage` of its tokens;
+- a removal must leave the removed facts covered by surviving entries;
+- the whole batch must not grow MEMORY.md and must not leave duplicate entries;
+- the batch is all-or-nothing: one rejected operation keeps the whole plan pending.
+
+A run records its result in `state/evolution/state.json`. The review ledger keeps the plan, the reasons, the applied indexes, the before-images and the inverse operations, so the workbench can show what changed and undo an applied evolution entry. Undo refuses when the memory changed since the run and the reverse operation would be ambiguous.
+
+Limits: this version changes Runtime memory only. Documents, Memory Spaces, `forget`, importance decay and cross-workspace scheduling are not part of it. `confirmWrites` pauses automatic evolution, as it pauses idle review. A model route that cannot be resolved skips the run without writing.
+
 ## How Configuration Switches Interact
 
 - `recallMode=off`: stops injecting recall cues; explicit `mnemon_recall` remains available.

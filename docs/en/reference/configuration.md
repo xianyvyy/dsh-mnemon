@@ -151,6 +151,15 @@ mnemon:
 | `idleReview.globalMaxPerDay` | `0` | 0–2000 | Maximum automatic idle review attempts across all sessions on the Host in a rolling 24-hour window (`0` = unlimited) |
 | `idleReview.maxContextChars` | `24000` | 1000–1000000 | Spawn checkpoint character limit |
 | `idleReview.maxTokens` | `16384` | 128–131072 | Per-response model output limit |
+| `memoryEvolution.enabled` | `false` | boolean | Let the Host consolidate Runtime memory on its own: merge duplicates, rewrite overlapping entries, and drop entries whose facts another entry already covers. It never changes USER.md, pinned entries, branch-scoped entries, Documents or Memory Spaces |
+| `memoryEvolution.autoApply` | `true` | boolean | Apply a whole batch automatically only when every operation passes the safety checks; anything else stays pending in the review ledger |
+| `memoryEvolution.minIntervalMs` | `21600000` | 60000–604800000 ms | Minimum time between automatic evolution runs for one storage root |
+| `memoryEvolution.debounceMs` | `60000` | 5000–3600000 ms | Quiet period after a memory write or idle review before the run starts |
+| `memoryEvolution.maxOperationsPerRun` | `8` | 1–40 | Most operations one run may propose |
+| `memoryEvolution.maxEntriesPerRun` | `20` | 1–200 | Most distinct entries one run may change |
+| `memoryEvolution.maxRunsPerDay` | `8` | 0–100 | Daily automatic-run cap per storage root (`0` = unlimited) |
+| `memoryEvolution.minCoverage` | `0.85` | 0.5–1 | Minimum share of the original entry's tokens a replacement must keep; numbers, paths, URLs, identifiers and negations must survive exactly |
+| `memoryEvolution.allowRemove` | `true` | boolean | Allow removals that a surviving entry covers; when off, only replacements are proposed |
 | `displayMode` | `sidebar` | `sidebar` / `builtin`; legacy `buildin` accepted | Where the Memory System opens: standalone Sidebar or a conversation tab using the same workspace UI; legacy spelling is migrated to `builtin` |
 | `tabEnabled` | `true` | boolean | Whether to mount the selected entry and workbench; Host RPC, commands, and Agent tools remain registered when off |
 | `writeEnabled` | `true` | boolean | Whether to expose semantic write tools, write RPC, and write commands |

@@ -258,17 +258,22 @@ function uniformGraphPositions(nodes: MemoryGraphNode[]): GraphPositions {
   return positions
 }
 
-function graphPoint(svg: SVGSVGElement, clientX: number, clientY: number): GraphPosition {
-  const matrix = svg.getScreenCTM?.()
-  if (matrix !== null && matrix !== undefined && typeof svg.createSVGPoint === 'function') {
-    const point = svg.createSVGPoint()
-    point.x = clientX; point.y = clientY
-    return clampGraphPosition(point.matrixTransform(matrix.inverse()))
-  }
-  const bounds = svg.getBoundingClientRect()
+function graphPoint(svg: SVGSVGElement, clientX: number, clientY: number, rect?: { left: number; top: number; width: number; height: number }): GraphPosition {
+  const bounds = rect ?? svg.getBoundingClientRect()
   const width = bounds.width || GRAPH_WIDTH
   const height = bounds.height || GRAPH_HEIGHT
   return clampGraphPosition({ x: (clientX - bounds.left) * GRAPH_WIDTH / width, y: (clientY - bounds.top) * GRAPH_HEIGHT / height })
+}
+
+function graphEdgePath(source: GraphPosition, target: GraphPosition, offset: number, edge: MemoryGraphSnapshot['edges'][number], straight: boolean): string {
+  if (straight) return `M ${source.x} ${source.y} L ${target.x} ${target.y}`
+  const dx = target.x - source.x
+  const dy = target.y - source.y
+  const distance = Math.max(1, Math.hypot(dx, dy))
+  const direction = edge.sourceId.localeCompare(edge.targetId) <= 0 ? 1 : -1
+  const controlX = (source.x + target.x) / 2 - (dy / distance) * offset * direction
+  const controlY = (source.y + target.y) / 2 + (dx / distance) * offset * direction
+  return `M ${source.x} ${source.y} Q ${controlX} ${controlY} ${target.x} ${target.y}`
 }
 
 function positionsMatch(current: GraphPositions, target: GraphPositions): boolean {
@@ -353,12 +358,24 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
   const uniformLayout = useMemo(() => uniformGraphPositions(visibleNodes), [visibleNodes])
   const [positions, setPositions] = useState<GraphPositions>(() => naturalLayout)
   const [layoutMode, setLayoutMode] = useState<GraphLayoutMode>('natural')
+  const [dragging, setDragging] = useState(false)
   const layoutModeRef = useRef<GraphLayoutMode>('natural')
   layoutModeRef.current = layoutMode
   const positionsRef = useRef(positions)
+  const nodeRefs = useRef(new Map<string, SVGGElement>())
+  const edgeRefs = useRef(new Map<string, SVGPathElement>())
   const appliedLayoutKeyRef = useRef(layoutKey)
   const animationRef = useRef<number | null>(null)
-  const dragRef = useRef<{ nodeId: string; pointerId: number; startX: number; startY: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{
+    nodeId: string
+    pointerId: number
+    startX: number
+    startY: number
+    moved: boolean
+    rect?: { left: number; top: number; width: number; height: number }
+    frame: number | null
+    pending?: GraphPosition | undefined
+  } | null>(null)
 
   const commitPositions = useCallback((next: GraphPositions) => {
     positionsRef.current = next
@@ -402,9 +419,31 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
   }, [animateTo, layoutKey, naturalLayout])
   useEffect(() => () => cancelAnimation(), [cancelAnimation])
 
+  const applyDragPoint = (drag: NonNullable<typeof dragRef.current>, point: GraphPosition): void => {
+    const next = new Map(positionsRef.current)
+    next.set(drag.nodeId, point)
+    positionsRef.current = next
+    nodeRefs.current.get(drag.nodeId)?.setAttribute('transform', `translate(${point.x} ${point.y})`)
+    curvedEdges.forEach(({ edge, offset }, index) => {
+      if (edge.sourceId !== drag.nodeId && edge.targetId !== drag.nodeId) return
+      const source = next.get(edge.sourceId) ?? naturalLayout.get(edge.sourceId) ?? { x: GRAPH_WIDTH / 2, y: GRAPH_HEIGHT / 2 }
+      const target = next.get(edge.targetId) ?? naturalLayout.get(edge.targetId) ?? { x: GRAPH_WIDTH / 2, y: GRAPH_HEIGHT / 2 }
+      edgeRefs.current.get(`${edge.sourceId}-${edge.targetId}-${index}`)?.setAttribute('d', graphEdgePath(source, target, offset, edge, true))
+    })
+  }
   const beginDrag = (event: ReactPointerEvent<SVGGElement>, nodeId: string) => {
     cancelAnimation()
-    dragRef.current = { nodeId, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false }
+    const svg = event.currentTarget.ownerSVGElement
+    const bounds = svg?.getBoundingClientRect()
+    dragRef.current = {
+      nodeId,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      ...(bounds === undefined ? {} : { rect: { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height } }),
+      frame: null,
+    }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
   const moveDrag = (event: ReactPointerEvent<SVGGElement>) => {
@@ -412,23 +451,48 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
     const svg = event.currentTarget.ownerSVGElement
     if (drag === null || svg === null || drag.pointerId !== event.pointerId) return
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) return
-    drag.moved = true
-    const point = graphPoint(svg, event.clientX, event.clientY)
-    const next = new Map(positionsRef.current)
-    next.set(drag.nodeId, point)
-    commitPositions(next)
-    if (layoutModeRef.current !== 'custom') setLayoutMode('custom')
+    if (!drag.moved) {
+      drag.moved = true
+      setDragging(true)
+    }
+    drag.pending = graphPoint(svg, event.clientX, event.clientY, drag.rect)
+    // Hundreds of raw pointermove events can arrive per second. Keep the DOM in sync at most
+    // once per frame, and touch only the dragged node plus its own edges: no React render is
+    // scheduled while the pointer is down, so large graphs cannot queue up re-renders.
+    if (typeof window.requestAnimationFrame !== 'function') {
+      const point = drag.pending
+      drag.pending = undefined
+      if (point !== undefined) applyDragPoint(drag, point)
+    } else if (drag.frame === null) {
+      const frame = window.requestAnimationFrame(() => {
+        const current = dragRef.current
+        if (current === null || current.frame !== frame) return
+        current.frame = null
+        const point = current.pending
+        if (point === undefined) return
+        current.pending = undefined
+        applyDragPoint(current, point)
+      })
+      drag.frame = frame
+    }
+  }
+  const finishDragFrame = (drag: NonNullable<typeof dragRef.current>): void => {
+    if (drag.frame === null) return
+    if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(drag.frame)
+    drag.frame = null
   }
   const endDrag = (event: ReactPointerEvent<SVGGElement>) => {
     const drag = dragRef.current
     if (drag === null || drag.pointerId !== event.pointerId) return
+    finishDragFrame(drag)
     const svg = event.currentTarget.ownerSVGElement
     if (drag.moved && svg !== null) {
-      const next = new Map(positionsRef.current)
-      next.set(drag.nodeId, graphPoint(svg, event.clientX, event.clientY))
-      commitPositions(next)
+      applyDragPoint(drag, graphPoint(svg, event.clientX, event.clientY, drag.rect))
+      if (layoutModeRef.current !== 'custom') setLayoutMode('custom')
+      commitPositions(new Map(positionsRef.current))
     }
     dragRef.current = null
+    setDragging(false)
     event.currentTarget.releasePointerCapture?.(event.pointerId)
     if (!drag.moved) {
       const node = visibleNodes.find(candidate => graphNodeKey(candidate) === drag.nodeId)
@@ -436,7 +500,13 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
     }
   }
   const cancelDrag = (event: ReactPointerEvent<SVGGElement>) => {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
+    if (dragRef.current?.pointerId === event.pointerId) {
+      const drag = dragRef.current
+      finishDragFrame(drag)
+      if (drag.moved) commitPositions(new Map(positionsRef.current))
+      dragRef.current = null
+      setDragging(false)
+    }
   }
   const nudge = (nodeId: string, dx: number, dy: number) => {
     cancelAnimation()
@@ -456,7 +526,7 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
         <button type="button" data-active={layoutMode === 'natural' || undefined} onClick={() => animateTo(naturalLayout, 'natural')}>{t('graph.naturalAction')}</button>
         <button type="button" data-active={layoutMode === 'uniform' || undefined} onClick={() => animateTo(uniformLayout, 'uniform')}>{t('graph.uniformAction')}</button>
       </div>
-      <svg className={css.graphSvg} viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`} role="img" data-quiet={props.quiet || undefined} data-layout={layoutMode} data-density={visibleNodes.length <= 12 ? 'sparse' : 'dense'} aria-label={t('graph.aria', { nodes: props.graph.nodes.length, edges: props.graph.edges.length })}
+      <svg className={css.graphSvg} viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`} role="img" data-quiet={props.quiet || undefined} data-layout={layoutMode} data-dragging={dragging || undefined} data-density={visibleNodes.length <= 12 ? 'sparse' : 'dense'} aria-label={t('graph.aria', { nodes: props.graph.nodes.length, edges: props.graph.edges.length })}
         onClick={() => { if (props.quiet) props.onClearSelection?.() }}
         onKeyDown={event => {
           if (props.quiet && props.selectedId !== undefined && event.key === 'Escape') {
@@ -474,13 +544,11 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
       {curvedEdges.map(({ edge, offset }, index) => {
         const source = positions.get(edge.sourceId) ?? naturalLayout.get(edge.sourceId) ?? { x: GRAPH_WIDTH / 2, y: GRAPH_HEIGHT / 2 }
         const target = positions.get(edge.targetId) ?? naturalLayout.get(edge.targetId) ?? { x: GRAPH_WIDTH / 2, y: GRAPH_HEIGHT / 2 }
-        const dx = target.x - source.x
-        const dy = target.y - source.y
-        const distance = Math.max(1, Math.hypot(dx, dy))
-        const direction = edge.sourceId.localeCompare(edge.targetId) <= 0 ? 1 : -1
-        const controlX = (source.x + target.x) / 2 - (dy / distance) * offset * direction
-        const controlY = (source.y + target.y) / 2 + (dx / distance) * offset * direction
-        return <path key={`${edge.sourceId}-${edge.targetId}-${index}`} d={`M ${source.x} ${source.y} Q ${controlX} ${controlY} ${target.x} ${target.y}`} className={css.graphEdge} data-edge={edge.type ?? 'temporal'} data-dimmed={neighbors !== undefined && !(neighbors.has(edge.sourceId) && neighbors.has(edge.targetId)) || undefined} data-source-id={edge.sourceId} data-target-id={edge.targetId} data-source-kind={visibleKinds.get(edge.sourceId)} data-target-kind={visibleKinds.get(edge.targetId)} />
+        const edgeKey = `${edge.sourceId}-${edge.targetId}-${index}`
+        return <path key={edgeKey} ref={element => {
+          if (element === null) edgeRefs.current.delete(edgeKey)
+          else edgeRefs.current.set(edgeKey, element)
+        }} d={graphEdgePath(source, target, offset, edge, dragging)} className={css.graphEdge} data-edge={edge.type ?? 'temporal'} data-dimmed={neighbors !== undefined && !(neighbors.has(edge.sourceId) && neighbors.has(edge.targetId)) || undefined} data-source-id={edge.sourceId} data-target-id={edge.targetId} data-source-kind={visibleKinds.get(edge.sourceId)} data-target-kind={visibleKinds.get(edge.targetId)} />
       })}
       {visibleNodes.map((node, index) => {
         const nodeKey = graphNodeKey(node)
@@ -488,7 +556,10 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
         const selected = props.selectedId === nodeKey
         const showLabel = selected || visibleNodes.length < 22 || index % 3 === 0
         return (
-          <g key={nodeKey} className={css.graphNode} data-node-id={nodeKey} data-provider={node.memoryProviderId} data-category={node.category ?? 'general'} data-kind={graphNodeKind(node)} data-selected={selected || undefined} data-dimmed={neighbors !== undefined && !neighbors.has(nodeKey) || undefined}
+          <g key={nodeKey} ref={element => {
+            if (element === null) nodeRefs.current.delete(nodeKey)
+            else nodeRefs.current.set(nodeKey, element)
+          }} className={css.graphNode} data-node-id={nodeKey} data-provider={node.memoryProviderId} data-category={node.category ?? 'general'} data-kind={graphNodeKind(node)} data-selected={selected || undefined} data-dimmed={neighbors !== undefined && !neighbors.has(nodeKey) || undefined}
             transform={`translate(${position.x} ${position.y})`} role="button" tabIndex={0} aria-label={`${graphKindLabel(t, node)}: ${short(node.content, 80)}`}
             data-dragging={dragRef.current?.nodeId === nodeKey || undefined}
             onPointerDown={event => beginDrag(event, nodeKey)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag}
@@ -501,10 +572,10 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
               else if (event.key === 'ArrowDown') { event.preventDefault(); nudge(nodeKey, 0, 12) }
             }}>
             {graphNodeKind(node) === 'space'
-              ? <><rect x={selected ? -20 : -17} y={selected ? -15 : -13} width={selected ? 40 : 34} height={selected ? 30 : 26} rx="9" className={css.nodeHalo} filter={selected ? 'url(#mnemon-glow)' : undefined} /><circle r={selected ? 6 : 5} className={css.nodeCore} /></>
+              ? <><rect x={selected ? -20 : -17} y={selected ? -15 : -13} width={selected ? 40 : 34} height={selected ? 30 : 26} rx="9" className={css.nodeHalo} filter={selected && !dragging ? 'url(#mnemon-glow)' : undefined} /><circle r={selected ? 6 : 5} className={css.nodeCore} /></>
               : graphNodeKind(node) === 'entity'
-                ? <><path d={selected ? 'M 0 -18 L 18 0 L 0 18 L -18 0 Z' : 'M 0 -14 L 14 0 L 0 14 L -14 0 Z'} className={css.nodeHalo} filter={selected ? 'url(#mnemon-glow)' : undefined} /><circle r={selected ? 5 : 4} className={css.nodeCore} /></>
-                : <><circle r={selected ? 17 : visibleNodes.length <= 12 ? 14 : 11} className={css.nodeHalo} filter={selected ? 'url(#mnemon-glow)' : undefined} /><circle r={selected ? 7 : visibleNodes.length <= 12 ? 6 : 4.5} className={css.nodeCore} /></>}
+                ? <><path d={selected ? 'M 0 -18 L 18 0 L 0 18 L -18 0 Z' : 'M 0 -14 L 14 0 L 0 14 L -14 0 Z'} className={css.nodeHalo} filter={selected && !dragging ? 'url(#mnemon-glow)' : undefined} /><circle r={selected ? 5 : 4} className={css.nodeCore} /></>
+                : <><circle r={selected ? 17 : visibleNodes.length <= 12 ? 14 : 11} className={css.nodeHalo} filter={selected && !dragging ? 'url(#mnemon-glow)' : undefined} /><circle r={selected ? 7 : visibleNodes.length <= 12 ? 6 : 4.5} className={css.nodeCore} /></>}
             {(props.quiet || selected || visibleNodes.length <= 12) && graphNodeKind(node) === 'memory' && nodeDisplay.get(nodeKey)?.bodyLabel !== undefined && <text x="0" y="-18" textAnchor="middle" className={css.nodeBodyLabel}>{nodeDisplay.get(nodeKey)!.bodyLabel}</text>}
             {(props.quiet || showLabel) && <text x={visibleNodes.length <= 12 ? 19 : 15} y="4" className={css.nodeLabel}>{selected ? nodeDisplay.get(nodeKey)!.selectedLabel : nodeDisplay.get(nodeKey)!.label}</text>}
           </g>
@@ -514,3 +585,4 @@ export const MemoryGraph = /* @__PURE__ */ memo(function MemoryGraph(props: Memo
     </>
   )
 })
+

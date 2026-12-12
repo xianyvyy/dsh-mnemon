@@ -10,8 +10,9 @@ import { SourceSession } from './source-session.ts'
 import { runtimeCapacityWrite, strategyDrives, viewStrategy } from './strategy-workflows.ts'
 import { receipt as mutationReceipt } from '../sdk/input.ts'
 import { allowsParticipation, assertParticipation } from './access.ts'
-import { namedToolInstance, type CoordinatedDocumentResult, type CoordinatedRuntimeMemoryResult, type DelegatedAnswerResult, type DelegatedWriteResult, type MemorySpaceMetadataMaintenanceResult, type MemorySpaceMetadataUpdate, type MemoryPlacementDecision, type MnemonReconcileOptions, type MnemonReconcileResult, type SubagentCounters } from './protocol.ts'
-import { emptyDocumentSnapshot, foreignMachines, parseReconcileResult, pendingOpinions, RECONCILE_PERSONA, RECONCILE_SCHEMA, reconcilePrompt, type MnemonReconcileEvidence } from './reconcile.ts'
+import { namedToolInstance, type CoordinatedDocumentResult, type CoordinatedRuntimeMemoryResult, type DelegatedAnswerResult, type DelegatedWriteResult, type MemorySpaceMetadataMaintenanceResult, type MemorySpaceMetadataUpdate, type MemoryPlacementDecision, type MnemonEvolutionOptions, type MnemonEvolutionResult, type MnemonReconcileOptions, type MnemonReconcileResult, type SubagentCounters } from './protocol.ts'
+import { applyReconcileOperations, emptyDocumentSnapshot, foreignMachines, parseReconcileResult, pendingOpinions, RECONCILE_PERSONA, RECONCILE_SCHEMA, reconcilePrompt, sourceApplier, type MnemonReconcileEvidence, type MnemonReconcileSessions } from './reconcile.ts'
+import { adjudicateEvolution, evolutionPrompt, EVOLUTION_PERSONA } from './memory-evolution.ts'
 import { DEFAULT_MEMORY_VIEW_BUDGET, type ComposableMemoryView, type MemoryEvidence, type MemoryJsonValue, type MemoryMutationReceipt, type MemoryOperationScope, type MemorySourceManagementRequest, type MemorySourceManagementResult } from '../core/contracts/index.ts'
 import { agentScope, type MnemonAgentRuntimeSource, type MnemonRuntimeGraph } from './runtime.ts'
 import type { ComposableMemoryTurn } from '../core/turns.ts'
@@ -53,7 +54,7 @@ function evidenceInsights(evidence: MemoryEvidence): RecallInsight[] {
 }
 
 export const DELEGATED_TASK_PREFIX = '[dsh-mnemon:delegated '
-export const DELEGATED_OPERATIONS = ['write', 'answer', 'review', 'placement', 'migration', 'compaction', 'document-archive', 'metadata-maintenance', 'reconcile', 'skill'] as const
+export const DELEGATED_OPERATIONS = ['write', 'answer', 'review', 'placement', 'migration', 'compaction', 'document-archive', 'metadata-maintenance', 'reconcile', 'evolution', 'skill'] as const
 export type DelegatedOperation = typeof DELEGATED_OPERATIONS[number]
 export const DELEGATED_TASK_LINE = /^\[dsh-mnemon:delegated [a-z-]+\]$/u
 export function delegatedTaskLine(operation: DelegatedOperation): string {
@@ -242,7 +243,7 @@ export function isSubagent(agent: HostAgent | undefined): boolean {
 }
 
 export class MnemonSubagentCoordinator {
-  private readonly counters: SubagentCounters = { recalls: 0, writes: 0, answers: 0, reviews: 0, placements: 0, migrations: 0, compactions: 0, documentArchives: 0, metadataMaintenances: 0, reconciliations: 0, skills: 0, failures: 0 }
+  private readonly counters: SubagentCounters = { recalls: 0, writes: 0, answers: 0, reviews: 0, placements: 0, migrations: 0, compactions: 0, documentArchives: 0, metadataMaintenances: 0, reconciliations: 0, evolutions: 0, skills: 0, failures: 0 }
   private runtimeQueue: Promise<unknown> = Promise.resolve()
   private documentQueue: Promise<unknown> = Promise.resolve()
   private readonly observedReads = new WeakMap<ComposableMemoryTurn, Set<string>>()
@@ -731,11 +732,74 @@ export class MnemonSubagentCoordinator {
     const result = { title: proposal.title, summary: proposal.summary, action: proposal.action, foreignMachines: others, ...read, provider: delegated.provider, runId: delegated.runId }
     if (proposal.action === 'failed') throw new Error('memory reconciliation could not plan against the merged evidence: ' + proposal.summary)
     if (proposal.operations.length === 0) return { ...result, action: 'none', operations: 0 }
-    const entry = graph.reviews.create({ title: proposal.title, summary: proposal.summary, machine: { id: machine.id, label: machine.label }, foreignMachines: others, operations: proposal.operations })
+    const entry = graph.reviews.create({ title: proposal.title, summary: proposal.summary, machine: { id: machine.id, label: machine.label }, foreignMachines: others, operations: proposal.operations, origin: 'sync' })
     return { ...result, action: 'planned', operations: proposal.operations.length, entry }
   }
 
-  private runtimeModel(scope: MemoryOperationScope, parent: HostAgent | undefined, signal: AbortSignal, operation: 'migration' | 'compaction' | 'reconcile', label: string, prompt: string, schema: Record<string, unknown>, persona: string): Promise<RuntimeModelResult> {
+  async evolve(graph: MnemonRuntimeGraph, scope: MemoryOperationScope, signal: AbortSignal, options: MnemonEvolutionOptions = {}): Promise<MnemonEvolutionResult> {
+    const config = graph.config.memoryEvolution
+    if (!config.enabled) return { action: 'failed', applied: 0, rejected: 0, reasons: ['memory evolution is disabled'] }
+    const machine = graph.packs.identity()
+    const lease = graph.memoryComposition.acquire()
+    let runtime: RuntimeMemorySnapshot
+    let documents: DocumentSnapshot
+    try {
+      runtime = await graph.source('runtime', scope).forGeneration(lease.generation).read<RuntimeMemorySnapshot>('snapshot', null, signal)
+      try {
+        documents = await graph.source('documents', scope).forGeneration(lease.generation).read<DocumentSnapshot>('snapshot', null, signal)
+      } catch {
+        documents = emptyDocumentSnapshot(graph.directory, new Date().toISOString())
+      }
+    } finally { lease.release() }
+    if (runtime.entries.filter(entry => entry.target === 'memory').length < 2) {
+      return { action: 'none', applied: 0, rejected: 0, reasons: [] }
+    }
+    const evidence: MnemonReconcileEvidence = { machine, runtime, documents, foreignMachines: [], ...(options.guidance === undefined || options.guidance.trim() === '' ? {} : { guidance: options.guidance.trim() }) }
+    const delegated = await this.runtimeModel(scope, undefined, signal, 'evolution', 'Memory evolution pass', evolutionPrompt({ runtime, documents }, options.guidance), RECONCILE_SCHEMA as unknown as Record<string, unknown>, EVOLUTION_PERSONA)
+    const proposal = parseReconcileResult(delegated.result.structured, evidence)
+    if (proposal.action === 'failed') throw new Error('memory evolution could not plan against the local memory: ' + proposal.summary)
+    if (proposal.action === 'none' || proposal.operations.length === 0) {
+      return { action: 'none', applied: 0, rejected: 0, reasons: [], title: proposal.title, summary: proposal.summary, provider: delegated.provider, runId: delegated.runId }
+    }
+    const base = { title: proposal.title, summary: proposal.summary, machine: { id: machine.id, label: machine.label }, foreignMachines: [] as string[], operations: proposal.operations, provider: delegated.provider, runId: delegated.runId }
+    if (!config.autoApply) {
+      const entry = graph.reviews.create({ ...base, origin: 'evolution' })
+      return { action: 'planned', applied: 0, rejected: 0, reasons: [], title: proposal.title, summary: proposal.summary, provider: delegated.provider, runId: delegated.runId, entry }
+    }
+    const decision = adjudicateEvolution(proposal.operations, { runtime, documents }, config)
+    if (!decision.accepted) {
+      const entry = graph.reviews.create({ ...base, origin: 'evolution', auto: { policy: 'safe-v1', applied: 0, rejected: proposal.operations.length, reasons: decision.reasons } })
+      return { action: 'pending', applied: 0, rejected: proposal.operations.length, reasons: decision.reasons, title: proposal.title, summary: proposal.summary, provider: delegated.provider, runId: delegated.runId, entry }
+    }
+    const entry = graph.reviews.create({ ...base, status: 'accepted', origin: 'evolution', auto: { policy: 'safe-v1', applied: decision.operations.length, rejected: 0, reasons: [] }, before: decision.before, inverse: decision.inverse })
+    const documentsSession = (() => {
+      try { return graph.source('documents', scope) } catch {
+        return { read: async () => { throw new Error('Documents is not installed') }, mutate: async () => { throw new Error('Documents is not installed') } } as unknown as SourceSession
+      }
+    })()
+    const sessions: MnemonReconcileSessions = {
+      runtime: graph.source('runtime', scope),
+      documents: documentsSession,
+    }
+    const outcome = await applyReconcileOperations(decision.operations, sourceApplier(sessions), signal)
+    const committed = Array.from({ length: outcome.applied }, (_value, index) => index)
+    const failure = outcome.failures.length === 0 ? undefined : outcome.failures.join('; ')
+    graph.reviews.applied(entry.id, failure, committed)
+    const stored = graph.reviews.get(entry.id) ?? entry
+    return {
+      action: outcome.applied > 0 ? 'applied' : 'failed',
+      applied: outcome.applied,
+      rejected: 0,
+      reasons: failure === undefined ? [] : [failure],
+      title: proposal.title,
+      summary: proposal.summary,
+      provider: delegated.provider,
+      runId: delegated.runId,
+      entry: stored,
+    }
+  }
+
+  private runtimeModel(scope: MemoryOperationScope, parent: HostAgent | undefined, signal: AbortSignal, operation: 'migration' | 'compaction' | 'reconcile' | 'evolution', label: string, prompt: string, schema: Record<string, unknown>, persona: string): Promise<RuntimeModelResult> {
     const run = (agent: HostAgent) => this.delegate(agent, operation, label, prompt, [], schema, signal, 'spawn', persona)
     if (this.maintenanceRunner !== undefined) return this.maintenanceRunner(scope, signal, run)
     if (parent !== undefined) return run(parent)
@@ -1075,7 +1139,7 @@ This is the only completion channel for this run. Do not finish with a plain-tex
 
   private recordOperationCompletion(operation: DelegatedOperation, completed: { runId: string }): void {
     if (operation === 'skill') this.counters.skills = (this.counters.skills ?? 0) + 1
-    else this.counters[operation === 'write' ? 'writes' : operation === 'review' ? 'reviews' : operation === 'placement' ? 'placements' : operation === 'migration' ? 'migrations' : operation === 'compaction' ? 'compactions' : operation === 'document-archive' ? 'documentArchives' : operation === 'metadata-maintenance' ? 'metadataMaintenances' : operation === 'reconcile' ? 'reconciliations' : 'answers'] += 1
+    else this.counters[operation === 'write' ? 'writes' : operation === 'review' ? 'reviews' : operation === 'placement' ? 'placements' : operation === 'migration' ? 'migrations' : operation === 'compaction' ? 'compactions' : operation === 'document-archive' ? 'documentArchives' : operation === 'metadata-maintenance' ? 'metadataMaintenances' : operation === 'reconcile' ? 'reconciliations' : operation === 'evolution' ? 'evolutions' : 'answers'] += 1
     this.counters.lastRunId = completed.runId
     if (operation !== 'answer') this.counters.lastOperation = operation
     this.counters.lastAt = new Date().toISOString()

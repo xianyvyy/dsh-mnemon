@@ -33,16 +33,17 @@ import { mainStrategyTypeId } from './main-strategy.ts'
 import { MEMORY_TOOLS } from './protocol.ts'
 import { WORKSPACE_MEMORY_EXCLUDED } from './workspace-exclusion.ts'
 import { AgentMemoryTurn, openAgentStep, openAgentTurn, type DelegatedMemoryView } from './agent-memory-turn.ts'
-import type { AssistantMessageText, IdleReviewGlobalDeferReason, LifecycleAgentSnapshot, LifecycleCounters, LifecyclePhase, LifecycleSnapshot, ReviewActivityScore, SkillActivitySnapshot, SupervisedWritebackResult, TaskAgentModelCatalog } from "./protocol.ts"
+import type { AssistantMessageText, IdleReviewGlobalDeferReason, LifecycleAgentSnapshot, LifecycleCounters, LifecyclePhase, LifecycleSnapshot, MnemonEvolutionOptions, MnemonEvolutionResult, MnemonEvolutionStatus, ReviewActivityScore, SkillActivitySnapshot, SupervisedWritebackResult, TaskAgentModelCatalog } from "./protocol.ts"
 import type { PreparedMemoryPlacement } from 'dsh-mnemon-source-memory-spaces/contracts'
-import { agentScope, type MnemonAgentRuntimeSource } from './runtime.ts'
+import { agentScope, type MnemonAgentRuntimeSource, type MnemonRuntimeGraph } from './runtime.ts'
 import { createPluginMessage, isMnemonMessageSource, MNEMON_PLUGIN_SOURCE } from './plugin-message.ts'
 import { bm25View, readBm25RecallState } from './bm25-recall.ts'
 import { hasVisibleMnemonMessage, prepareMemorySnapshot, runtimeSnapshotRanges, type MemorySnapshotOptions } from './memory-snapshot.ts'
-import type { MemoryWake } from '../core/contracts/index.ts'
+import type { MemoryWake, MemoryOperationScope } from '../core/contracts/index.ts'
 import { memorySnapshotState, retainsSnapshotEntries } from './memory-snapshot-state.ts'
 import { bindSnapshotAuthority, takeSnapshotCompactionStep, takeSummaryAuthority, type SnapshotAuthority } from './snapshot-compaction.ts'
 import type { SkillEvolution } from './skill-evolution.ts'
+import type { MemoryEvolutionController } from './memory-evolution-controller.ts'
 import { IdleReviewWatermarkStore } from './idle-review-watermark.ts'
 import { IdleReviewBudget } from './idle-review-budget.ts'
 import { activationOwned, contextIsActive, isInactiveContextError, isCreatingChild, isRootAgent, isTaskRecord, rootAgents, titleTask, withReservedChild } from './agent-compat.ts'
@@ -128,6 +129,12 @@ function eventTurn(event: HostSessionEvent): number | undefined {
 }
 
 const MAX_TRACKED_TURN_ENTRIES = 128
+
+const MEMORY_WRITE_TOOLS = new Set(
+  Object.entries(MEMORY_TOOLS)
+    .filter(([, entry]) => entry.kind === 'write')
+    .map(([name]) => name),
+)
 
 class LifecycleLogProjection {
   private readonly cursor = new SessionEventCursor()
@@ -289,6 +296,7 @@ class MnemonAgentLifecycle {
     private readonly memoryTurn?: AgentMemoryTurn,
     private readonly runtimeDirectory?: () => string | undefined,
     private readonly globalBudget?: IdleReviewBudget,
+    private readonly memoryEvolution?: MemoryEvolutionController,
   ) {
     this.startSource = source
   }
@@ -490,15 +498,21 @@ class MnemonAgentLifecycle {
   private async finishTurn(payload: TurnStoppingPayload): Promise<void> {
     this.cancelIdleReview(true)
     this.recordComposedTurn(payload.turn)
+    const tools = completedToolActivity(sessionTurnEvents(this.agent.session, payload.turn), payload.turn)
+    if (this.turnWroteMemory(tools.names)) this.memoryEvolution?.notify(this.agent)
     if (payload.signal.aborted || !this.restoreWatermark() || !this.idleReviewAllowed()) return
     const activity = this.ensureTurnActivity(payload.turn)
-    const tools = completedToolActivity(sessionTurnEvents(this.agent.session, payload.turn), payload.turn)
     activity.toolCallCount = tools.count
     activity.toolNames = tools.names
     activity.hasNonMemoryTool = tools.hasNonMemoryTool
     if (!this.reviewActivity().eligible || !this.reviewAdmitted(payload.turn)) return
     const admission = this.reviewAdmission
     if (admission?.turn === payload.turn && admission.policy === this.reviewPolicy() && admission.available) this.scheduleIdleReview(payload.turn)
+  }
+
+  private turnWroteMemory(names: ReadonlySet<string>): boolean {
+    for (const name of names) if (MEMORY_WRITE_TOOLS.has(name)) return true
+    return false
   }
 
   private async prepareReviewAccess(payload: TurnStoppingPayload & { step: number }): Promise<void> {
@@ -865,6 +879,7 @@ class MnemonAgentLifecycle {
       this.lastReviewScore = triggeredScore
       this.lastReviewDocumentIds = result.documentIds
       this.lastReviewFailure = undefined
+      if (result.action !== 'skipped' || (result.documentIds?.length ?? 0) > 0) this.memoryEvolution?.notify(this.agent)
       this.turnActivity.clear()
       this.lastError = undefined
       this.mark('review')
@@ -1008,6 +1023,7 @@ export class MnemonLifecycle {
   private readonly taskAgentIds = new Set<string>()
   private readonly supervisedWritebacks = new Map<string, { content: string; result: Promise<SupervisedWritebackResult> }>()
   private skillEvolution: SkillEvolution | undefined
+  private memoryEvolution: MemoryEvolutionController | undefined
 
   constructor(
     private readonly ctx: HostContextShape,
@@ -1018,6 +1034,25 @@ export class MnemonLifecycle {
 
   useSkillEvolution(evolution: SkillEvolution): void {
     this.skillEvolution = evolution
+  }
+
+  useMemoryEvolution(evolution: MemoryEvolutionController): void {
+    this.memoryEvolution = evolution
+  }
+
+  evolve(graph: MnemonRuntimeGraph, scope: MemoryOperationScope, signal: AbortSignal, options: MnemonEvolutionOptions = {}): Promise<MnemonEvolutionResult> {
+    if (this.memoryEvolution === undefined) throw new Error('memory evolution is unavailable')
+    return this.memoryEvolution.run(graph, scope, 'manual', signal, options)
+  }
+
+  undoEvolution(graph: MnemonRuntimeGraph, scope: MemoryOperationScope, id: string, signal: AbortSignal) {
+    if (this.memoryEvolution === undefined) throw new Error('memory evolution is unavailable')
+    return this.memoryEvolution.undo(graph, scope, id, signal)
+  }
+
+  evolutionStatus(graph: MnemonRuntimeGraph): MnemonEvolutionStatus {
+    if (this.memoryEvolution === undefined) throw new Error('memory evolution is unavailable')
+    return this.memoryEvolution.status(graph)
   }
 
   get skills(): SkillEvolution | undefined {
@@ -1548,7 +1583,7 @@ export class MnemonLifecycle {
     const memoryTurn = this.runtimeSource === undefined ? undefined : new AgentMemoryTurn(agent, this.runtimeSource)
     const lifecycle = new MnemonAgentLifecycle(agent, this.coordinator, this.config, this.counters, source, memoryTurn,
       () => memoryTurn?.excluded ? undefined : this.runtimeSource?.forAgent(agent).directory,
-      this.globalReviewBudget)
+      this.globalReviewBudget, this.memoryEvolution)
     let dispose: () => unknown
     dispose = agent.ctx.effect(() => {
       const stop = lifecycle.start()

@@ -89,6 +89,7 @@ function hostHandlers(): Map<string, HostRpcHandler> {
   const lifecycle = {
     workspaceRoot: () => '/fixture/workspace', snapshot: () => ({ enabled: true, taskAgentAvailable: true }),
     taskAgentModels: answer, answerTask: answer, superviseTask: answer, reconcile: answer,
+    evolutionStatus: answer, evolve: answer, undoEvolution: answer,
     manageSource: vi.fn(async () => ({ revision: 'r1', value: {} })),
     turnActivities: () => ({ cursor: 0, activities: [] }), assistantMessage: () => null, memoryView: () => undefined,
   } as unknown as MnemonLifecycle
@@ -147,6 +148,9 @@ async function clientCalls(): Promise<Array<readonly [string, string]>> {
     importPack: () => client.importPack('eA=='),
     reviewLedger: () => client.reviewLedger(),
     reconcile: () => client.reconcile(),
+    evolutionStatus: () => client.evolutionStatus(),
+    evolveNow: () => client.evolveNow(),
+    undoEvolution: () => client.undoEvolution('entry-1'),
     reviewOpinion: () => client.reviewOpinion('entry-1', 'Keep it'),
     decideReview: () => client.decideReview('entry-1', 'accepted'),
     reopenReview: () => client.reopenReview('entry-1'),

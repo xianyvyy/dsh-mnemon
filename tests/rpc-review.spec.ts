@@ -395,7 +395,7 @@ describe('Mnemon review ledger', () => {
     expect(store.view()).toEqual(expect.objectContaining({ path: join(root, 'state', 'review-ledger.json'), pending: 2 }))
     expect(store.get(first.id)?.title).toBe('Merge duplicate preferences')
     expect(store.get('missing')).toBeUndefined()
-    expect(JSON.parse(readFileSync(store.path(), 'utf8')).version).toBe(1)
+    expect(JSON.parse(readFileSync(store.path(), 'utf8')).version).toBe(2)
   })
 
   it('isolates cached proposals from caller edits across reads and subsequent writes', () => {
@@ -468,7 +468,7 @@ describe('Mnemon review ledger', () => {
     const store = ledger(root)
     const path = store.path()
     mkdirSync(join(root, 'state'), { recursive: true })
-    writeFileSync(path, JSON.stringify({ version: 2, entries: [] }))
+    writeFileSync(path, JSON.stringify({ version: 3, entries: [] }))
     expect(() => store.list()).toThrow(`review ledger is invalid: ${path}`)
     writeFileSync(path, JSON.stringify({ version: 1, entries: [{ id: 'kept', status: 'pending', title: 'Kept', summary: '', machine: {}, foreignMachines: [], operations: [], opinions: [], createdAt: 'now', updatedAt: 'now' }, { id: '', status: 'pending' }, 'nonsense'] }))
     expect(store.list().map(entry => entry.id)).toEqual(['kept'])

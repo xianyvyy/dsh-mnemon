@@ -157,7 +157,7 @@ describe('three-tier owned extension contracts', () => {
   }
 
   it('declares the background work the Host runs for it', () => {
-    expect(strategy.manifest.workflows).toEqual(['idle-review', 'runtime-capacity'])
+    expect(strategy.manifest.workflows).toEqual(['idle-review', 'runtime-capacity', 'memory-evolution'])
   })
 
   it('owns only the Runtime capacity workflow of the selected default Strategy', () => {

@@ -365,7 +365,7 @@ describe('Strategy workflow declarations and Host dispatch', () => {
   })
 
   it('names the workflows a Host can run', () => {
-    expect(MEMORY_STRATEGY_WORKFLOWS).toEqual(['idle-review', 'runtime-capacity'])
+    expect(MEMORY_STRATEGY_WORKFLOWS).toEqual(['idle-review', 'runtime-capacity', 'memory-evolution'])
   })
 
   it('keeps what a Strategy declares, and nothing when it declares nothing', () => {

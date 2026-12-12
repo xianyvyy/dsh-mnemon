@@ -868,7 +868,7 @@ describe('Settings page tabs', () => {
     expect(sectionTitles()).toEqual(['Storage'])
 
     fireEvent.click(tab('General'))
-    expect(sectionTitles()).toEqual(['Memory writes', 'Task Agent', 'Interface'])
+    expect(sectionTitles()).toEqual(['Memory writes', 'Memory evolution', 'Task Agent', 'Interface'])
   })
 
   it('keeps an unapplied edit when another tab is opened and closed', async () => {
@@ -923,7 +923,7 @@ describe('Settings page tabs', () => {
 
     render(<MnemonSettingsCard scope={scope()} connection={connection} settingsTab={tabs} t={translateEn} language="en" />)
     expect(tab('General').getAttribute('aria-selected')).toBe('true')
-    expect(sectionTitles()).toEqual(['Memory writes', 'Task Agent', 'Interface'])
+    expect(sectionTitles()).toEqual(['Memory writes', 'Memory evolution', 'Task Agent', 'Interface'])
   })
 
   it('marks the Storage tab while it holds an edit that is not applied', async () => {

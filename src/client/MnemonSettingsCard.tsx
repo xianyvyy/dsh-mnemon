@@ -161,6 +161,8 @@ export function MnemonSettingsCard({ scope, interactionScope: suppliedInteractio
   const saveAction = useLive(interactionSnapshot.value?.saveAction !== false, async value => { await interactionScope.mutate([{ op: 'set', path: ['saveAction'], value }]) })
   const taskAgent = useTaskAgentModel({ scope, connection, sessionId, workspaceId })
   const confirmWrites = useLive(coreSnapshot.value?.confirmWrites === true, async value => { await scope.mutate([{ op: 'set', path: ['confirmWrites'], value }]) })
+  const evolution = useLive(coreSnapshot.value?.memoryEvolution?.enabled === true, async value => { await scope.mutate([{ op: 'set', path: ['memoryEvolution', 'enabled'], value }]) })
+  const evolutionAutoApply = useLive(coreSnapshot.value?.memoryEvolution?.autoApply !== false, async value => { await scope.mutate([{ op: 'set', path: ['memoryEvolution', 'autoApply'], value }]) })
 
   const settingsRenderer = useMemo<ComponentSettingsRenderer | undefined>(() => componentSettings === undefined ? undefined : {
     has: packageName => componentSettings.has(packageName),
@@ -249,6 +251,20 @@ export function MnemonSettingsCard({ scope, interactionScope: suppliedInteractio
                 checked={confirmWrites.value} disabled={coreDisabled} onChange={confirmWrites.set} />
             </div>
             <WriteFailure error={confirmWrites.failed} t={t} />
+          </section>
+
+          <section className={css.section} data-settings-section="memory-evolution" aria-labelledby="mnemon-evolution-heading">
+            <div className={css.sectionHeading}>
+              <Heading id="mnemon-evolution-heading">{t('config.evolutionTitle')}</Heading>
+              <p>{t('config.evolutionDescription')}</p>
+            </div>
+            <div className={css.rows}>
+              <ToggleRow id="mnemon-evolution-enabled" label={t('config.evolutionEnabled')} hint={t('config.evolutionEnabledHint')}
+                checked={evolution.value} disabled={coreDisabled} onChange={evolution.set} />
+              <ToggleRow id="mnemon-evolution-auto-apply" label={t('config.evolutionAutoApply')} hint={t('config.evolutionAutoApplyHint')}
+                checked={evolutionAutoApply.value} disabled={coreDisabled || !evolution.value} onChange={evolutionAutoApply.set} />
+            </div>
+            <WriteFailure error={evolution.failed ?? evolutionAutoApply.failed} t={t} />
           </section>
 
           <section className={css.section} data-settings-section="task-agent" aria-labelledby="mnemon-task-agent-heading">

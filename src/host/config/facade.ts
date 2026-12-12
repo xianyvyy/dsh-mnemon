@@ -393,7 +393,7 @@ const MUTABLE_FIELDS = [
   'documents', 'runtimeMemory',
   'embedding',
   'recallQuality',
-  'routingGuidance', 'lifecycleEnabled', 'recallMode', 'writebackMode', 'idleReviewMs', 'idleReview',
+  'routingGuidance', 'lifecycleEnabled', 'recallMode', 'writebackMode', 'idleReviewMs', 'idleReview', 'memoryEvolution',
   'displayMode', 'tabEnabled', 'writeEnabled', 'confirmWrites', 'persistenceStrategy', 'taskAgentModel',
   'syncEnabled',
 ]
@@ -406,6 +406,7 @@ const INTERACTION_PATHS: string[][] = [
 const UI_FIELDS = ['turnBar', 'saveAction']
 const SKILLS_FIELDS = [...Object.keys(DEFAULT_SKILLS_CONFIG), 'dshHome', 'agentsHome', 'skillRoots']
 const RUNTIME_MEMORY_FIELDS = ['bm25Recall', 'indexPush', 'deferLowPriority', 'inheritToSubagents', 'snapshotRefresh', 'memoryLimitBytes', 'userLimitBytes', 'maintenanceMaxTokens']
+const MEMORY_EVOLUTION_FIELDS = ['enabled', 'autoApply', 'minIntervalMs', 'debounceMs', 'maxOperationsPerRun', 'maxEntriesPerRun', 'maxRunsPerDay', 'minCoverage', 'allowRemove']
 const MEMORY_LAYER_ID = /^[a-z][a-z0-9-]{0,127}$/u
 
 function namespaceOf(payload: Record<string, unknown>): string {
@@ -421,6 +422,7 @@ function mutablePath(namespace: string, path: string[]): boolean {
   if (namespace === MNEMON_SKILLS_SETTINGS_NAMESPACE) return path.length === 1 && SKILLS_FIELDS.includes(path[0]!)
   if (path.length === 1) return MUTABLE_FIELDS.includes(path[0]!)
   if (path.length === 2 && path[0] === 'runtimeMemory') return RUNTIME_MEMORY_FIELDS.includes(path[1]!)
+  if (path.length === 2 && path[0] === 'memoryEvolution') return MEMORY_EVOLUTION_FIELDS.includes(path[1]!)
   if (path.length === 4 && path[0] === 'memoryTopology' && path[1] === 'layers' && path[3] === 'enabled') {
     return MEMORY_LAYER_ID.test(path[2]!)
   }

@@ -2,7 +2,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { MemoryCompositionRunner } from 'dsh-mnemon/testing'
 import { MemorySourcePageFrame, translateEn } from 'dsh-mnemon/client'
@@ -577,6 +577,77 @@ describe('OverviewPage & MemoryGraph performance guardrails', () => {
       expect(rafSpy).not.toHaveBeenCalled()
     } finally {
       rafSpy.mockRestore()
+    }
+  })
+
+  it('coalesces high-frequency pointer drags into one animation frame', () => {
+    const callbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      callbacks.push(callback)
+      return callbacks.length
+    })
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    try {
+      const graph = {
+        generatedAt: '2026-10-20T00:00:00.000Z',
+        nodes: [
+          { id: 'space:work', kind: 'space' as const, category: 'space', content: 'Work', color: '#4f46e5' },
+          { id: 'entity:atlas', kind: 'entity' as const, category: 'entity', content: 'Atlas', color: '#0ea5e9' },
+        ],
+        edges: [
+          { sourceId: 'space:work', targetId: 'entity:atlas', label: 'scope', color: '#708199', type: 'scope' as const },
+        ],
+      }
+      const { container } = render(<MemorySourcePageFrame locale="en"><MemoryGraph graph={graph} onSelect={vi.fn()} /></MemorySourcePageFrame>)
+      const node = container.querySelector('[data-node-id="space:work"]') as SVGGElement
+      expect(node).not.toBeNull()
+      const before = node.getAttribute('transform')
+      fireEvent.pointerDown(node, { pointerId: 1, clientX: 100, clientY: 100 })
+      fireEvent.pointerMove(node, { pointerId: 1, clientX: 130, clientY: 100 })
+      fireEvent.pointerMove(node, { pointerId: 1, clientX: 180, clientY: 100 })
+      fireEvent.pointerMove(node, { pointerId: 1, clientX: 220, clientY: 100 })
+      expect(rafSpy).toHaveBeenCalledTimes(1)
+      act(() => { callbacks.splice(0).forEach(callback => callback(performance.now())) })
+      expect(node.getAttribute('transform')).not.toBe(before)
+      fireEvent.pointerUp(node, { pointerId: 1, clientX: 220, clientY: 100 })
+    } finally {
+      rafSpy.mockRestore()
+      cancelSpy.mockRestore()
+    }
+  })
+
+  it('moves connected edges in the same drag frame as the node', () => {
+    const callbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      callbacks.push(callback)
+      return callbacks.length
+    })
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    try {
+      const graph = {
+        generatedAt: '2026-10-20T00:00:00.000Z',
+        nodes: [
+          { id: 'space:work', kind: 'space' as const, category: 'space', content: 'Work', color: '#4f46e5' },
+          { id: 'entity:atlas', kind: 'entity' as const, category: 'entity', content: 'Atlas', color: '#0ea5e9' },
+        ],
+        edges: [
+          { sourceId: 'space:work', targetId: 'entity:atlas', label: 'scope', color: '#708199', type: 'scope' as const },
+        ],
+      }
+      const { container } = render(<MemorySourcePageFrame locale="en"><MemoryGraph graph={graph} onSelect={vi.fn()} /></MemorySourcePageFrame>)
+      const node = container.querySelector('[data-node-id="space:work"]') as SVGGElement
+      const path = container.querySelector('path[data-source-id="space:work"]') as SVGPathElement
+      expect(node).not.toBeNull()
+      expect(path).not.toBeNull()
+      const before = path.getAttribute('d')
+      fireEvent.pointerDown(node, { pointerId: 1, clientX: 100, clientY: 100 })
+      fireEvent.pointerMove(node, { pointerId: 1, clientX: 180, clientY: 140 })
+      act(() => { callbacks.splice(0).forEach(callback => callback(performance.now())) })
+      expect(path.getAttribute('d')).not.toBe(before)
+      fireEvent.pointerUp(node, { pointerId: 1, clientX: 180, clientY: 140 })
+    } finally {
+      rafSpy.mockRestore()
+      cancelSpy.mockRestore()
     }
   })
 

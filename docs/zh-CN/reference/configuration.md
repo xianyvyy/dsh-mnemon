@@ -151,6 +151,15 @@ mnemon:
 | `idleReview.globalMaxPerDay` | `0` | 0–2000 | 同一 Host 上跨会话每滚动 24 小时的自动空闲审查总尝试上限（`0` 表示不限制） |
 | `idleReview.maxContextChars` | `24000` | 1000–1000000 | spawn 检查点字符上限 |
 | `idleReview.maxTokens` | `16384` | 128–131072 | 每次模型响应输出上限 |
+| `memoryEvolution.enabled` | `false` | boolean | 让宿主自行整合 Runtime 记忆：合并重复项、改写重叠条目、删除已被其他条目覆盖的条目。不会改动 USER.md、pinned、分支作用域条目、Documents 或 Memory Spaces |
+| `memoryEvolution.autoApply` | `true` | boolean | 只有整批操作都通过安全规则时才自动应用；其余留在审查账本里等人处理 |
+| `memoryEvolution.minIntervalMs` | `21600000` | 60000–604800000 毫秒 | 同一存储根两次自动迭代之间的最小间隔 |
+| `memoryEvolution.debounceMs` | `60000` | 5000–3600000 毫秒 | 记忆写入或空闲整理之后，等待多久再开始一轮 |
+| `memoryEvolution.maxOperationsPerRun` | `8` | 1–40 | 单轮最多提出的操作数 |
+| `memoryEvolution.maxEntriesPerRun` | `20` | 1–200 | 单轮最多改动的条目数 |
+| `memoryEvolution.maxRunsPerDay` | `8` | 0–100 | 每个存储根每日自动运行上限（`0` = 不限） |
+| `memoryEvolution.minCoverage` | `0.85` | 0.5–1 | 改写后必须保留原条目 token 的最低比例；数字、路径、URL、标识符与否定词必须原样保留 |
+| `memoryEvolution.allowRemove` | `true` | boolean | 允许删除已被存活条目覆盖的条目；关闭后只提出改写 |
 | `displayMode` | `sidebar` | `sidebar` / `builtin`；兼容旧值 `buildin` | 记忆系统入口：独立 Sidebar 或会话内标签页，共用同一工作台；旧拼写自动迁移为 `builtin` |
 | `tabEnabled` | `true` | boolean | 是否挂载所选入口和工作台；关闭后 Host RPC、命令和 Agent 工具保持注册 |
 | `writeEnabled` | `true` | boolean | 是否暴露语义写工具、写 RPC 和写命令 |

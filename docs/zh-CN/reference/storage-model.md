@@ -71,7 +71,8 @@ follow an exact cold reference when full text is required
     +-- machine.json              # 本机标识与名称，0600，不进入 Mnemon Pack
     +-- tombstones.json           # 本机已导出过的删除记录，不进入 Mnemon Pack
     +-- runtime-index.json        # 上次导出携带的 Runtime 条目，不进入 Mnemon Pack
-    +-- review-ledger.json        # 待决策的整理建议，0600，不进入 Mnemon Pack
+    +-- review-ledger.json        # 待决策的整理与记忆自迭代建议，0600，不进入 Mnemon Pack
+    +-- evolution/                # 本机每个存储根的记忆自迭代水位与最近结果；不进入 Pack 或同步
     +-- idle-review/              # 显式启用的本机会话尝试/冷却水位；不进入 Pack 或同步
     +-- memory-providers.json     # 第三方连接控制面，0600，不进入 Mnemon Pack
     +-- sync-git.json             # Git 同步配置；含 token 时 0600；不进入 Mnemon Pack
@@ -89,7 +90,8 @@ follow an exact cold reference when full text is required
 - `sync/last-run.json` 记录上一次同步或合并完成的时间，既让页面在重启后仍能说明，也供自动同步延续上次周期而不从零重新计时。
 - `machine.json` 记录每个导出包都会带上的本机标识：生成的 id、默认取自主机名（用户改名后则为新名字）的标签，以及创建时间。
 - `tombstones.json` 记录本机已经导出过的删除，`runtime-index.json` 记录上次导出携带的 Runtime 条目；两者一起让合并能区分“本机删除了它”与“本机从来没有过它”，因此旧包不会把删除复活。
-- `review-ledger.json` 保存整理建议与留在其上的意见，最新在前，上限 200 条。
+- `review-ledger.json` 保存整理与记忆自迭代建议、以及留在其上的意见，最新在前，上限 200 条。自迭代条目还带有自动裁决原因、before 镜像与 inverse 操作，因此可以撤销。
+- `evolution/state.json` 记录一个存储根最近一次自动迭代、当日次数与最近结果。文件缺失或损坏按空历史处理；宿主在下一轮重写。
 
 `machine.json`、`tombstones.json`、`runtime-index.json` 与 `review-ledger.json` 都不属于任何 Pack 组件，因此都不会同步：机器的身份与审查历史留在产生它的机器上。
 

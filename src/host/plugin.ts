@@ -21,6 +21,7 @@ import { registerGuidance } from './guidance.ts'
 import { isChinese, resolveClientLanguage } from './language.ts'
 import { createRuntimeGraph, LiveMnemonRuntime } from './runtime.ts'
 import { MnemonLifecycle, taskRoute } from './lifecycle.ts'
+import { MemoryEvolutionController } from './memory-evolution-controller.ts'
 import { SkillEvolution } from './skill-evolution.ts'
 import type { Config as MnemonConfig, ResolvedSkillsConfig } from './protocol.ts'
 import { skillsSourceFor } from './skill-source.ts'
@@ -152,6 +153,8 @@ export function apply(rawContext: unknown, rawConfig: MnemonConfig | LiveHostCon
   }, () => runtime.config.runtimeMemory.maintenanceMaxTokens,
   (scope, signal, operation) => lifecycle.runRuntimeMaintenanceTask(scope, signal, operation))
   const lifecycle = new MnemonLifecycle(ctx, coordinator, runtime.config, runtime)
+  const memoryEvolution = new MemoryEvolutionController(runtime, coordinator)
+  lifecycle.useMemoryEvolution(memoryEvolution)
   let language = resolveClientLanguage(ctx.settings)
   const skills = new SkillEvolution({
     settings: () => skillSettings.get(),
@@ -172,6 +175,7 @@ export function apply(rawContext: unknown, rawConfig: MnemonConfig | LiveHostCon
     const stop = lifecycle.start()
     return async () => {
       stop()
+      memoryEvolution.dispose()
       await skills.dispose()
       await coordinator.dispose()
       runtime.dispose()

@@ -97,6 +97,22 @@ export type MnemonReconcileOperation =
 
 export type MnemonReviewStatus = 'pending' | 'accepted' | 'rejected'
 
+export type MnemonReviewOrigin = 'sync' | 'evolution'
+
+export interface MnemonReviewAutoDecision {
+  policy: 'safe-v1'
+  applied: number
+  rejected: number
+  reasons: string[]
+}
+
+export interface MnemonReviewBeforeImage {
+  target: 'memory'
+  content: string
+  importance: 'critical' | 'normal' | 'low'
+  branches?: string[]
+}
+
 export interface MnemonReviewOpinion {
   id: string
   author: 'user' | 'agent'
@@ -115,10 +131,16 @@ export interface MnemonReviewEntry {
   foreignMachines: string[]
   operations: MnemonReconcileOperation[]
   opinions: MnemonReviewOpinion[]
+  origin?: MnemonReviewOrigin
+  auto?: MnemonReviewAutoDecision
+  before?: MnemonReviewBeforeImage[]
+  inverse?: MnemonReconcileOperation[]
   decidedAt?: string
   appliedAt?: string
   appliedOperations?: number[]
   failure?: string
+  undoneAt?: string
+  undoFailure?: string
 }
 
 export interface MnemonReviewLedgerView {
@@ -136,6 +158,45 @@ export interface MnemonReviewApplyResult {
 
 export interface MnemonReconcileOptions {
   guidance?: string
+}
+
+export interface MnemonEvolutionOptions {
+  trigger?: 'automatic' | 'manual'
+  guidance?: string
+}
+
+export interface MnemonEvolutionResult {
+  action: 'none' | 'planned' | 'applied' | 'pending' | 'failed'
+  applied: number
+  rejected: number
+  reasons: string[]
+  title?: string
+  summary?: string
+  provider?: string
+  runId?: string
+  entry?: MnemonReviewEntry
+}
+
+export interface MnemonEvolutionLastRun {
+  at: string
+  action: MnemonEvolutionResult['action']
+  applied: number
+  rejected: number
+  reasons?: string[]
+  entryId?: string
+  error?: string
+}
+
+export interface MnemonEvolutionStatus {
+  enabled: boolean
+  autoApply: boolean
+  running: boolean
+  runsToday: number
+  maxRunsPerDay: number
+  lastRunAt?: string
+  nextRunAt?: string
+  lastResult?: MnemonEvolutionLastRun
+  blocked?: string
 }
 
 export interface MnemonReconcileResult {

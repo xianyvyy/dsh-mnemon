@@ -185,10 +185,11 @@ export interface SubagentCounters {
   documentArchives: number
   metadataMaintenances: number
   reconciliations: number
+  evolutions: number
   skills?: number
   failures: number
   lastRunId?: string
-  lastOperation?: 'recall' | 'write' | 'review' | 'placement' | 'migration' | 'compaction' | 'document-archive' | 'metadata-maintenance' | 'reconcile' | 'skill'
+  lastOperation?: 'recall' | 'write' | 'review' | 'placement' | 'migration' | 'compaction' | 'document-archive' | 'metadata-maintenance' | 'reconcile' | 'evolution' | 'skill'
   lastAt?: string
 }
 

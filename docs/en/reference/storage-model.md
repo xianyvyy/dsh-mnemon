@@ -71,7 +71,8 @@ Sharing does not broadcast conversations or files. Mnemon-enabled agents can sha
     +-- machine.json              # this machine's identity and name; 0600; excluded from Mnemon Packs
     +-- tombstones.json           # deletions this machine has already exported; excluded from Mnemon Packs
     +-- runtime-index.json        # the runtime entries the last export carried; excluded from Mnemon Packs
-    +-- review-ledger.json        # reconciliation proposals awaiting a decision; 0600; excluded from Mnemon Packs
+    +-- review-ledger.json        # reconciliation and memory-evolution proposals awaiting a decision; 0600; excluded from Mnemon Packs
+    +-- evolution/                # local per-root memory-evolution watermarks and last result; never Packed or synced
     +-- idle-review/              # local per-session attempt/cooldown watermarks; opt-in; never Packed or synced
     +-- memory-providers.json     # third-party connection control plane; 0600; excluded from Mnemon Packs
     +-- sync-git.json             # Git sync configuration; 0600 when it holds a token; excluded from Mnemon Packs
@@ -89,7 +90,8 @@ The files under `state/`:
 - `sync/last-run.json` records when the last sync or merge finished, so the page can still say so after a restart and automatic sync can resume its interval instead of restarting the countdown from zero.
 - `machine.json` records the identity every export is stamped with: a generated id, a label taken from the hostname unless the user renamed the machine, and the creation time.
 - `tombstones.json` records deletions this machine has already exported, and `runtime-index.json` records the runtime entries the last export carried; together they let a merge distinguish "this machine deleted it" from "this machine never had it", so an older pack cannot resurrect a deletion.
-- `review-ledger.json` holds reconciliation proposals and the opinions left on them, newest first, and is capped at 200 entries.
+- `review-ledger.json` holds reconciliation and memory-evolution proposals and the opinions left on them, newest first, and is capped at 200 entries. An evolution entry also carries its automatic-decision reasons, before-images and inverse operations so it can be undone.
+- `evolution/state.json` records the last automatic evolution run, the daily count and the last result for one storage root. A missing or damaged file is treated as an empty history; the Host rewrites it on the next run.
 
 None of `machine.json`, `tombstones.json`, `runtime-index.json` and `review-ledger.json` is a Pack component, so none of them syncs: a machine's identity and its review history stay on the machine that produced them.
 

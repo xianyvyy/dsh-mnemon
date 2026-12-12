@@ -39,7 +39,7 @@ import {
   MIN_TIMEOUT_MS,
 } from './defaults.ts'
 import { isUserHomePath } from './paths.ts'
-import { IdleReviewSchema, SkillsConfig, validateMemoryViewPreferences } from './schema.ts'
+import { IdleReviewSchema, MemoryEvolutionSchema, SkillsConfig, validateMemoryViewPreferences } from './schema.ts'
 
 export { normalizeDisplayMode }
 export { resolveEmbedding, resolvePersistenceStrategy, resolveRecallQuality }
@@ -264,6 +264,7 @@ export function resolveConfig(config: SharedConfig = {}): SharedResolvedConfig {
     writebackMode: config.writebackMode ?? 'guided',
     idleReviewMs: boundedInteger(config.idleReviewMs, DEFAULT_IDLE_REVIEW_MS, MIN_IDLE_REVIEW_MS, MAX_IDLE_REVIEW_MS, 'idleReviewMs'),
     idleReview: IdleReviewSchema(config.idleReview ?? {}),
+    memoryEvolution: MemoryEvolutionSchema(config.memoryEvolution ?? {}),
     conversationInteraction: resolveInteractionConfig(config.conversationInteraction),
     skills: resolveSkillsConfig(config.skills),
     persistenceStrategy: resolvePersistenceStrategy(config.persistenceStrategy),

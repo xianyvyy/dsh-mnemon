@@ -365,6 +365,36 @@ Host 判断是否存在待整理内容
 
 admission 有意只使用结构信号，不调用 LLM 分类；因此达到 activity 门槛但没有 dirty candidate 的普通 checkpoint 不会启动后台模型。审查 Agent 的工具恰好是 `mnemon_document_search`、`mnemon_runtime_memory` 与 `mnemon_document_create`；`idleReview.runtimeMemory` 为 `false` 时不提供运行时记忆工具。审查 guard 让每轮只写一层：它放行的第一次新建档案或工作记忆修改决定本轮所写的层，另一层随后被拒绝，即使第一次调用失败也是如此；USER.md 的修改不受影响。“至多一份”档案或一次运行时记忆修改仍由 persona 约束，不是 Host mutation counter。审查的产出之后才进入记忆空间：工作记忆在容量整理时归档，项目档案在冷归档时建立索引。安装了 Agent Teams 工具时，除非设置 `idleReview.agentTeams: scoped`，审查会暂停；暂停期间状态页会给出提示。后台水位尚未持久化，Host 重启会丢失未处理的累计信号。
 
+## 记忆自迭代
+
+空闲整理负责捕获新事实；记忆自迭代是另一半。打开 `memoryEvolution.enabled`、且主策略声明 `memory-evolution` 时，宿主会定期整合已经存在的 Runtime 记忆。默认关闭。
+
+```text
+一轮里的记忆写入 / 空闲整理真的写了东西 / 点击「立即自迭代」
+  -> 去抖、最小间隔、每日预算、每个存储根同时只跑一轮
+  -> 读 Runtime 快照与 Documents 索引（Documents 只作证据）
+  -> 无工具的规划器提出 runtime-replace / runtime-remove
+  -> 确定性裁决（见下）
+  -> 整批通过且 autoApply 打开
+       -> 经 Source 管理面写入，带 revision 栅栏
+       -> 账本记 accepted，并保存 before 镜像与 inverse 操作
+  -> 任一操作不通过
+       -> 账本留 pending，逐条写明原因
+```
+
+裁决器就是替代「人眼核验」的部分：
+
+- 只允许 `target=memory`，USER.md 永不改动；
+- pinned 与分支作用域条目永不改动；
+- 改写不得降低 importance，必须保留旧条目的所有数字、路径、URL、标识符和否定词，并保留至少 `memoryEvolution.minCoverage` 比例的 token；
+- 删除后，被删事实必须仍被存活条目覆盖；
+- 整批不得让 MEMORY.md 变大，也不得留下重复条目；
+- 整批全有或全无：一条不通过，整个计划留 pending。
+
+每轮结果写入 `state/evolution/state.json`。审查账本保存计划、原因、已执行的索引、before 镜像与 inverse 操作，工作台可以展示改了什么，并撤销已执行的自动迭代。若执行后记忆又被改动、导致逆向操作有歧义，撤销会整体拒绝。
+
+边界：这一版只改 Runtime 记忆；Documents、Memory Spaces、`forget`、重要性衰减与跨工作区调度都不在范围内。`confirmWrites` 会像暂停空闲整理一样暂停自动迭代；解析不到模型路由时跳过该轮，不写任何东西。
+
 ## 配置开关的关系
 
 - `recallMode=off`：不再注入 recall cue，显式 `mnemon_recall` 仍可用。
