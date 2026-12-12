@@ -6,6 +6,7 @@
 
 | 项 | 值 |
 |---|---|
+| 产品名 | **忆痕 · Engram**（中文品牌来自 `D:\记忆模块开发\dsh-memory`；计划的包名前缀 `engram-*`，见 §5） |
 | 上游 | `https://github.com/omdsh-dev/dsh-mnemon` |
 | 分叉点 commit | `09f3e4f815a36970c978b92b43390d34011bec10` |
 | 分叉时版本 | `0.5.66`（根 `package.json`） |

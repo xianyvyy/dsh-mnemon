@@ -1,3 +1,6 @@
+> **Fork notice** — This repository is a self-hosted fork, product name **忆痕 · Engram** (package prefix `engram-*` planned, see `FORK.md` §5).
+> It is based on `omdsh-dev/dsh-mnemon` v0.5.66 (MIT) and no longer tracks upstream. The badges below still point at the upstream project and are kept for reference only.
+
 <h1 align="center">dsh-mnemon</h1>
 
 <p align="center"><strong>English</strong> · <a href="https://github.com/omdsh-dev/dsh-mnemon/blob/main/README.zh-CN.md">简体中文</a></p>

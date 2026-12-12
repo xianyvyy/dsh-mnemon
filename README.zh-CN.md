@@ -1,3 +1,6 @@
+> **分叉说明** —— 本仓库是自持分叉，产品名 **忆痕 · Engram**（计划包名前缀 `engram-*`，见 `FORK.md` §5）。
+> 基于 `omdsh-dev/dsh-mnemon` v0.5.66（MIT），已不再跟随上游。下方徽章仍指向上游项目，仅作参考。
+
 <h1 align="center">dsh-mnemon</h1>
 
 <p align="center"><a href="https://github.com/omdsh-dev/dsh-mnemon/blob/main/README.md">English</a> · <strong>简体中文</strong></p>
