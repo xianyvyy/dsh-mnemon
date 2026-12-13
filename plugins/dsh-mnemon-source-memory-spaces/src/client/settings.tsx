@@ -1,6 +1,6 @@
 import { css as pageCss, languageChain, MnemonTooltip, settingsTranslate, SourceTranslation, supportsSettingsSection, useT, type DshLocale } from './settings-presentation.ts'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type JSX, type ReactNode } from 'react'
-import { Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   Callout, installMemoryComponentUI, MemorySourcePageFrame, memorySettingsStyles, message,
   PanelActions, SelectField, ToggleRow, useLive, useStaged, WriteFailure,
@@ -637,3 +637,4 @@ function EmbeddingFillOutcome(props: { fill: EmbeddingFillState | undefined; t: 
     : stopped === 'refused' ? t('config.embeddingFillPartly', { name, filled, remaining }) : t('config.embeddingFillMore', { name, filled, remaining })
   return text === undefined ? null : <p className={css.embeddingFillOutcome} role="status">{text}</p>
 }
+

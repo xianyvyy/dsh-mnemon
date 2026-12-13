@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type ReactNode } from 'react'
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { appearanceClass, SelectField } from 'dsh-mnemon/client'
 import type { Trajectory, TrajectorySummary } from '../contracts.ts'
 import { css, relative, stamp, useT } from './presentation.ts'
@@ -129,3 +129,4 @@ function RecordDetail(props: { context: SkillsPageContext; id: string; focus: nu
     })()} />}
   </article>
 }
+

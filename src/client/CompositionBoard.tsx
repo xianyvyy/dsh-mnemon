@@ -1,5 +1,5 @@
 import { memo, useCallback, useId, useMemo, useState, type JSX, type ReactNode } from 'react'
-import { IconChevronDownOutlineRegular, IconLinkOutlineRegular, IconSearchOutlineRegular, IconSettingsOutlineRegular, StateDot, Switch, Tag, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, IconLinkOutlineRegular, IconSearchOutlineRegular, IconSettingsOutlineRegular, StateDot, Switch, Tag, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MemoryCompositionStatus } from '../host/protocol.ts'
 import type { MemoryPluginEntryView, MemoryPluginPreference, MemoryViewDashboard } from '../host/view-protocol.ts'
 import { componentCopy, isExperimental, nameList } from './component-copy.ts'
@@ -637,3 +637,4 @@ function problemOf(props: CompositionBoardProps, model: MemoryComponentModel, da
   }
   return undefined
 }
+

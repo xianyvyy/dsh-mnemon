@@ -687,9 +687,9 @@ describe('Skills page', () => {
     const dots = screen.getAllByRole('img', { name: waiting })
     expect(dots).toHaveLength(1)
     expect(dots[0]!.getAttribute('title')).toBeNull()
-    fireEvent.mouseEnter(dots[0]!)
+    fireEvent.pointerEnter(dots[0]!)
     expect(screen.getByRole('tooltip').textContent).toBe(waiting)
-    fireEvent.mouseLeave(dots[0]!)
+    fireEvent.pointerLeave(dots[0]!)
     expect(screen.queryByRole('button', { name: named(waiting, t('common.view')) })).toBeNull()
     cleanup()
     page({ seed: 'skill:project-dsh:release-notes', nonce: 2 })
@@ -1802,3 +1802,4 @@ describe('model pickers', () => {
     expect(await screen.findByText(t('trash.mergedInto', { name: 'release-notes' }))).not.toBeNull()
   })
 })
+

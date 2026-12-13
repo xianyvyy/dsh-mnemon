@@ -171,7 +171,7 @@ describe('legacy Session copy repair', () => {
     const bytes = await readFile(output)
     const repaired = compressed ? decompressFrames(bytes) : bytes.toString()
     const restored = await publishedLoad(join(root, 'after'), repaired)
-    expect(restored.events.some(event => event.type === 'tool/ptc-dispatch-start')).toBe(false)
+    expect(restored.events.some(event => (event.type as string) === 'tool/ptc-dispatch-start')).toBe(false)
     const after = repaired.trim().split('\n').map(line => JSON.parse(line))
     for (let index = 0; index < shifted.length; index++) {
       const row = shifted[index]
@@ -1129,3 +1129,4 @@ describe('legacy Session copy repair', () => {
     expect(await readFile(join(root, `backup${suffix}`))).toEqual(before)
   })
 })
+

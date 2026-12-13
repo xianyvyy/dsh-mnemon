@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { VersionComponentStatus, VersionInstallMode, VersionPackageStatus, VersionStatus, VersionUpdateResult } from '../host/protocol.ts'
 import { MnemonClient } from './api.ts'
 import { Reveal } from './feedback.tsx'
@@ -210,3 +210,4 @@ export function VersionDialog(props: {
     </div>
   </SidebarModal>
 }
+

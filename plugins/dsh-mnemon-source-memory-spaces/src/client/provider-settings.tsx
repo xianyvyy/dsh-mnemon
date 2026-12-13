@@ -1,6 +1,6 @@
 import { css as pageCss, SafeReveal, useT, type SettingsSourceKey } from './settings-presentation.ts'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type JSX, type ReactNode } from 'react'
-import { Button, IconChevronDownOutlineRegular, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { GlobalLocationSetting, memorySettingsStyles, message, useRequestVersion } from 'dsh-mnemon/client'
 import type { MemoryProviderConfigField, MemoryProviderConnection, MemoryProviderDescriptor, MemoryProviderServiceCatalog, MemoryProviderServiceView } from '../contracts.ts'
 import { ProviderField } from './provider-field.tsx'
@@ -360,3 +360,4 @@ export function ProviderSettingsSection(props: ProviderSettingsSectionProps): JS
     })}</div>
   </>
 }
+

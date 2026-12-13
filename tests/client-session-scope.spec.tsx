@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { SlotCore, type StandardSourceBinding } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore, type StandardSourceBinding } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useRef, type ComponentType } from 'react'
@@ -471,3 +471,4 @@ describe('Memory view composer', () => {
     expect(screen.getByTestId('memory').style.getPropertyValue('--mn-composer-inset')).toBe('476px')
   })
 })
+

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useSyncExternalStore, type JSX } from 'react'
-import { IconSkillOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconSkillOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientConnectionHandle, SkillActivitySnapshot, TurnSkillReview, TurnSkillUse } from '../host/protocol.ts'
 import { MnemonClient } from './api.ts'
 import { dispatchMnemonAnchor } from './anchor.ts'
@@ -325,3 +325,4 @@ export const SkillTurnTail = memo(function SkillTurnTail({ turn, seq, sessionId,
     </span>
   </div>
 })
+

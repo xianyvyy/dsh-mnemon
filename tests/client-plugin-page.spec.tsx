@@ -7,7 +7,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PluginPackageRef, PluginsSubject } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-import { SlotCore, type StandardSourceBinding } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore, type StandardSourceBinding } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 const RUNTIME = 'dsh-mnemon-source-runtime'
 
@@ -657,7 +657,8 @@ describe('component fallback across Starter and Memory Spaces versions', () => {
 
     async function load() {
       const react = { react: await import('react'), 'react/jsx-runtime': await import('react/jsx-runtime'), 'react-dom': await import('react-dom'),
-        '@deepseek-ai/dsh-client-ui-primitives': await import('@deepseek-ai/dsh-client-ui-primitives') }
+        '@deepseek-ai/dsh-client-ui-primitives': await import('@deepseek-ai/dsh-client-ui-primitives'),
+        '@deepseek-ai/dsh-client-ui-primitives/client': await import('@deepseek-ai/dsh-client-ui-primitives') }
       const current = loadMemoryClientArtifact<Record<string, unknown>>(bundle('dsh-mnemon/client'), react)
       const old = Object.fromEntries(names.map(name => [name, current[name]]))
       expect(names.every(name => current[name] !== undefined)).toBe(true)
@@ -695,3 +696,5 @@ describe('component fallback across Starter and Memory Spaces versions', () => {
     })
   })
 })
+
+

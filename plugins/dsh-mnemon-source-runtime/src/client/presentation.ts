@@ -1,5 +1,5 @@
 import { createElement, useMemo, type JSX } from 'react'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import * as mnemonClient from 'dsh-mnemon/client'
 import { memoryPageStyles, memorySidebarStyles, useT as useSharedT, useLocale, type MnemonKey, type MnemonTooltipProps } from 'dsh-mnemon/client'
 import type labels from 'dsh-mnemon-source-runtime/presentation/locales.json'
@@ -64,3 +64,4 @@ export function useT(): (key: SourceKey | MnemonKey, params?: Record<string, unk
     }
   }, [preference, fallback])
 }
+

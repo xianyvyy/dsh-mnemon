@@ -8,7 +8,7 @@ import {
   type ReactElement,
   type Ref,
 } from 'react'
-import { Tooltip, type TooltipSide } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip, type TooltipSide } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 export interface TooltipAnchorProps {
   'aria-describedby'?: string | undefined
@@ -110,3 +110,4 @@ export function MnemonTooltip(props: MnemonTooltipProps): JSX.Element {
     </Tooltip>
   )
 }
+

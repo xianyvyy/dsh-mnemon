@@ -69,11 +69,12 @@ describe('memory tool table', () => {
     expect(parameters.properties.action?.description).toContain('requires old_text')
     expect(parameters.properties.content?.description).toContain('Required for action=add and action=replace')
     expect(parameters.properties.old_text?.description).toContain('Required for action=replace and action=remove')
-    const codeMode: { renderToolsSdk: typeof dshTools.renderToolsSdk; renderToolsSdkPy?: typeof dshTools.renderToolsSdkPy } = typeof dshTools.renderToolsSdk === 'function'
-      ? dshTools
+    type CodeMode = { renderToolsSdk: (entries: readonly unknown[]) => string; renderToolsSdkPy?: (entries: readonly unknown[]) => string }
+    const codeMode: CodeMode = typeof (dshTools as { renderToolsSdk?: unknown }).renderToolsSdk === 'function'
+      ? dshTools as unknown as CodeMode
       : await (async () => {
         for (const pkg of ['@deepseek-ai/dsh-tool-registry-ptc', '@deepseek-ai/dsh-tool-executor-ptc']) {
-          try { return await import(requireDsh.resolve(pkg)) } catch {}
+          try { return await import(requireDsh.resolve(pkg)) as unknown as CodeMode } catch {}
         }
         throw new Error('Could not resolve PTC tools SDK generator from installed DSH')
       })()

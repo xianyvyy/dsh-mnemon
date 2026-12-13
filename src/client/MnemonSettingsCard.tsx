@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type JSX, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { Button, SegmentedTabs, Tag, type SegmentedTab } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, SegmentedTabs, Tag, type SegmentedTab } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   normalizeDisplayMode,
   type ClientConnectionHandle,
@@ -302,3 +302,4 @@ export function MnemonSettingsCard({ scope, interactionScope: suppliedInteractio
     </section>
   )
 }
+

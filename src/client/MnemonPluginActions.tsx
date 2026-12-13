@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PluginDetailProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type { MnemonActionSeat } from './action-seat.ts'
 import { STARTER_GROUP_ROW_ID, type MnemonComponentListSeat } from './component-list-seat.ts'
@@ -22,3 +22,4 @@ export function MnemonPluginActions({ subject, workspace, componentList, t }: Mn
   if (subject.kind !== 'bundle' || subject.pkg.name !== MNEMON_PACKAGE_NAME || !subject.pkg.enabled || open === undefined) return null
   return <Button variant="outline" size="sm" icon={<MemoryIcon size={13} />} onClick={open}>{t('plugin.openWorkspace')}</Button>
 }
+

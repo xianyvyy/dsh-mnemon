@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type JSX } from 'react'
-import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   MNEMON_SYNC_DEFAULT_AUTHOR_EMAIL,
   MNEMON_SYNC_DEFAULT_AUTHOR_NAME,
@@ -148,3 +148,4 @@ export function AdvancedSettings({ client, status, disabled, t, onSaved }: { cli
     </div>}</Reveal>
   </div>
 }
+

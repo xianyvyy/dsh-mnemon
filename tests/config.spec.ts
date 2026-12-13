@@ -331,7 +331,7 @@ describe('Mnemon config and resolution', () => {
 
   it('writes only the code defaults into the Starter patch', () => {
     // The mnemon Entry of the bundle patch, its disabled expression kept as data.
-    const rows = parse(readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8'), {
+    const rows = parse(readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/gu, '\n'), {
       customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => ({ __jsExpr: value }) }],
     }) as Array<{ insert: Array<{ config: Array<{ id: string; config?: Record<string, unknown> }> }> }>
     const patched = rows[0]!.insert[0]!.config.find(row => row.id === 'mnemon')!.config!
@@ -500,3 +500,4 @@ describe('the main Strategy id', () => {
     expect(withMainStrategy(config, {})).toBe(config)
   })
 })
+

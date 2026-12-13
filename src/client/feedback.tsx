@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react'
-import { Button, IconWarningOutlineRegular, StateDot, TextShimmer, Toast, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconWarningOutlineRegular, StateDot, TextShimmer, Toast, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './MnemonFeedback.module.css'
 
 export interface MnemonToast {
@@ -104,3 +104,4 @@ export function ActionButton(props: { label: string; pendingLabel?: string; pend
     {pending ? <TextShimmer active>{props.pendingLabel ?? props.label}</TextShimmer> : props.label}
   </Button>
 }
+

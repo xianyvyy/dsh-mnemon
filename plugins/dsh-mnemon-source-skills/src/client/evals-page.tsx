@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { IconSettingsOutlineRegular, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconSettingsOutlineRegular, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SearchField, SelectField } from 'dsh-mnemon/client'
 import type { CatalogView, EvalCase } from '../contracts.ts'
 import { modelOptionPick, modelOptionValue, useModelChoice } from './model-choice.tsx'
@@ -116,3 +116,4 @@ export function EvalsPage(props: { context: SkillsPageContext; location: SkillsL
     </div>
   </div>
 }
+

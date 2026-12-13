@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type JSX, type ReactNode }
 import {
   Button, Checkbox, IconChevronDownOutlineRegular, IconEllipsisOutlineRegular, MarkdownText, Menu, PathLabel, StateDot, Tag, TextShimmer,
   type MarkdownLabels, type StateDotState, type TagTone,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { EmptyState, Reveal, SidebarModal } from 'dsh-mnemon/client'
 import type { EvolutionSignal, RunStatus, SuggestionStatus, TrajectoryAnnotation, TrajectoryStep } from '../contracts.ts'
 import { css, MnemonTooltip, useT, type SkillsKey, type SkillsTranslate } from './presentation.ts'
@@ -220,3 +220,4 @@ export function SkillIcon(props: { name: string; category?: string | undefined }
   const glyph = props.category === undefined ? undefined : CATEGORY_GLYPH[props.category]
   return <span className={css.skIcon} aria-hidden="true">{glyph ?? props.name.slice(0, 1).toUpperCase()}</span>
 }
+

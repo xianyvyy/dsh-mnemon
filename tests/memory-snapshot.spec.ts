@@ -787,9 +787,9 @@ describe('Source-neutral View guidance', () => {
   it('keeps View snapshots out of shared context while leaving other contributors unchanged', () => {
     const other = { name: 'other-plugin', text: 'Stable context {{model}}.' }
     const assembly = {
-      sections: [{ name: 'host', text: 'Host protocol' }],
+      sections: [{ name: 'host', text: 'Host protocol', order: 1 }],
       contexts: [{ name: RUNTIME_MEMORY_CONTEXT_NAME, text: 'Inherited stale View' }, other],
-      tools: [], variables: { model: 'deepseek' },
+      tools: [], variables: { model: 'deepseek' }, systemUpdates: () => [],
     }
     const result = withoutMemoryViewContext(assembly)
     expect(result.sections).toBe(assembly.sections)
@@ -933,3 +933,5 @@ describe('LLM View publication boundary', () => {
     turns.endTurn(next.turnId)
   })
 })
+
+

@@ -9,6 +9,10 @@ export default defineConfig({
   plugins: [{ ...clientCssPlugin(false), enforce: 'pre' } as never],
   resolve: {
     alias: Object.entries({
+      '@deepseek-ai/dsh-client-ui-primitives/client': fileURLToPath(new URL('./node_modules/@deepseek-ai/dsh-client-ui-primitives/src/client/index.ts', import.meta.url)),
+      '@deepseek-ai/dsh-client-ui-primitives': fileURLToPath(new URL('./node_modules/@deepseek-ai/dsh-client-ui-primitives/src/client/index.ts', import.meta.url)),
+      '@deepseek-ai/dsh-client-ui-slots/client': fileURLToPath(new URL('./node_modules/@deepseek-ai/dsh-client-ui-slots/src/client/index.ts', import.meta.url)),
+      '@deepseek-ai/dsh-client-ui-slots': fileURLToPath(new URL('./node_modules/@deepseek-ai/dsh-client-ui-slots/src/client/index.ts', import.meta.url)),
       'dsh-mnemon/client': fileURLToPath(new URL('./src/client/extension-sdk.ts', import.meta.url)),
       'dsh-mnemon-source-runtime/client': fileURLToPath(new URL('./plugins/dsh-mnemon-source-runtime/src/client.ts', import.meta.url)),
       'dsh-mnemon-source-documents/client': fileURLToPath(new URL('./plugins/dsh-mnemon-source-documents/src/client.ts', import.meta.url)),
@@ -50,6 +54,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    setupFiles: ['tests/helpers/react-global.ts'],
     maxWorkers: testWorkerLimit(availableParallelism()),
     // These tests must execute outside the workspace, against packed artifacts.
     exclude: [...configDefaults.exclude, 'scripts/fixtures/**'],

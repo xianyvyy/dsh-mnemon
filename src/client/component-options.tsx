@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type JSX } from 'react'
-import { Button, Checkbox, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MemoryJsonValue } from '../core/contracts/index.ts'
 import type { MemoryPluginEntryView, MemoryViewDashboard } from '../host/view-protocol.ts'
 import { componentCopy } from './component-copy.ts'
@@ -189,3 +189,4 @@ function SourceChoice(props: { field: Field; value: Staged; defaultAll?: boolean
     {missing.map(key => <Checkbox key={key} checked disabled={props.disabled} label={t('options.sourceUnavailable', { source: key })} onChange={on => toggle(key, on)} />)}
   </div>
 }
+

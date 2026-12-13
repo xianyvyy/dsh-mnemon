@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
-import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { type ClientConnectionHandle, type MnemonEvolutionStatus, type MnemonReconcileOperation, type MnemonReviewEntry, type MnemonReviewLedgerView, type MnemonReviewStatus } from '../host/protocol.ts'
 import { MnemonClient } from './api.ts'
 import { Reveal } from './feedback.tsx'
@@ -366,3 +366,4 @@ export function MnemonReviewSection(props: MnemonReviewSectionProps): JSX.Elemen
     </MnemonDialog>}
   </div>
 }
+

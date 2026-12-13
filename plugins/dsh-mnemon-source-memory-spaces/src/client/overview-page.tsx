@@ -1,7 +1,7 @@
 import { css, MnemonTooltip, sidebarCss, useT } from './presentation.ts'
 import type { JSX } from 'react'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { PathLabel, Switch, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { PathLabel, Switch, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { MEMORY_SPACE_DESCRIPTION_MAX_LENGTH, MEMORY_SPACE_NAME_MAX_LENGTH, NATIVE_PROVIDER_ID, type MemorySpaceCatalog, type MemorySpaceMetadataUpdate, type MemorySpaceRediscovery, type MemorySpaceView, type MemoryGraphNode, type MemoryGraphSnapshot, type MemoryProviderConnection, type MemoryProviderId } from '../contracts.ts'
 import type { MemorySpacesPageClient } from './api.ts'
 import { ProviderIcon } from './ProviderIcon.tsx'
@@ -590,3 +590,4 @@ function writeSeenRediscovery(at: string): void {
   try { globalThis.localStorage?.setItem(REDISCOVERY_SEEN_KEY, at) } catch {
   }
 }
+

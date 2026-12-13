@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { type ClientConnectionHandle, type ClientSettingsScope, type Config, type TaskAgentModelCatalog, type TaskAgentModelConfig } from '../host/protocol.ts'
 import { MnemonClient } from './api.ts'
 import type { MnemonKey, MnemonTranslate } from './locales.ts'
@@ -208,3 +208,4 @@ export function TaskAgentModelRows(props: {
     </div>
   </>
 }
+

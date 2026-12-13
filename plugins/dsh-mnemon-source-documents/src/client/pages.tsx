@@ -1,7 +1,7 @@
 import { css, sidebarCss, useT } from './presentation.ts'
 import type { JSX } from 'react'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { MarkdownText, PathLabel, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
+import { MarkdownText, PathLabel, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { type DocumentRecord, type DocumentSnapshot, type DocumentView } from '../contracts.ts'
 import type { DocumentsPageClient } from './api.ts'
 import { useRequestVersion, appearanceClass, useLocale, humanBytes, message, PageHeader, ProgressiveFooter, Reveal, SectionSpinner, SidebarModal, EmptyState, SearchField } from 'dsh-mnemon/client'
@@ -357,3 +357,4 @@ export function DocumentsPage(props: { client: DocumentsPageClient; revision: nu
     </div>
   )
 }
+

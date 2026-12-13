@@ -1,5 +1,5 @@
 import { cloneElement, createContext, createElement, useContext, useMemo, type JSX, type ReactElement, type ReactNode } from 'react'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import * as mnemonClient from 'dsh-mnemon/client'
 import { memoryPageStyles, useT as useSharedT, useLocale, type MnemonKey, type MnemonTooltipProps } from 'dsh-mnemon/client'
 import page from '../../presentation/page.module.css'
@@ -124,3 +124,4 @@ export function translateSettings<K extends string>(
 ): SourceTranslate<K> {
   return sourceTranslate(dictionaries, locale.bind('mnemon') as SourceTranslate<K>, chain ?? language)
 }
+

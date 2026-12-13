@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type JSX, type Re
 import {
   Button, IconChecklistOutlineRegular, IconCodeOutlineRegular, IconDownloadOutlineRegular, IconFolderOpenOutlineRegular, IconGlobeOutlineRegular,
   IconRefreshOutlineRegular, IconSearchOutlineRegular, Input, Switch, Tag,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SearchField, SelectField, SidebarModal, useLocale } from 'dsh-mnemon/client'
 import type { MarketAudit, MarketItem, MarketPreview, MarketRegistry, MarketSearchResult, MarketView, SkillRootKind } from '../contracts.ts'
 import { splitFrontmatter } from '../fence.ts'
@@ -358,3 +358,4 @@ function SourcesDialog(props: { context: SkillsPageContext; view: MarketView; on
     </div>
   </SidebarModal>
 }
+

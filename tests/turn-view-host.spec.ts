@@ -203,8 +203,7 @@ it.each((['native', 'ptc'] as const).flatMap(mode => [false, true].flatMap(bypas
   const f = await fixture(mode, true, inheritToSubagents === undefined ? undefined : { inheritToSubagents })
   if (bypassAssembly) f.ctx.on('system-prompt/assemble', async assembly => assembly, { prepend: true })
   const parent = await f.create()
-  const child = await f.ctx.agents.create({ sessionId: SessionId('turn-view-child'), parentAgent: parent.agent,
-    meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
+  const child = await f.ctx.agents.create({ sessionId: SessionId('turn-view-child'), meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
   try {
     await f.turn(child.agent)
     expect(f.receipts.map(({ name, isError }) => ({ name, isError }))).toEqual([
@@ -236,8 +235,7 @@ it('captures the current inheritance choice for new children across live setting
   const parent = await f.create()
   const children: Awaited<ReturnType<typeof f.ctx.agents.create>>[] = []
   const create = async (name: string) => {
-    const child = await f.ctx.agents.create({ sessionId: SessionId(name), parentAgent: parent.agent,
-      meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
+    const child = await f.ctx.agents.create({ sessionId: SessionId(name), meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
     children.push(child)
     return child
   }
@@ -274,8 +272,7 @@ it('injects the captured parent View after the parent finishes and newer memory 
   const stop = f.ctx.on('tools/execute', async (execution, next) => {
     const result = await next()
     if (execution.agent === parent.agent && execution.name === 'mnemon_status' && child === undefined) {
-      child = await f.ctx.agents.create({ sessionId: SessionId('captured-view-child'), parentAgent: parent.agent,
-        meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
+      child = await f.ctx.agents.create({ sessionId: SessionId('captured-view-child'), meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
     }
     return result
   })
@@ -301,8 +298,7 @@ it('injects the captured parent View after the parent finishes and newer memory 
 it.each(['disabled', 'reject', 'abort'] as const)('does not inject child memory when the step is %s', async gate => {
   const f = await fixture('native')
   const parent = await f.create()
-  const child = await f.ctx.agents.create({ sessionId: SessionId('gated-view-child'), parentAgent: parent.agent,
-    meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
+  const child = await f.ctx.agents.create({ sessionId: SessionId('gated-view-child'), meta: { origin: 'subagent', parentSession: parent.agent.id, cwd: f.workspace }, agentOptions: { provider: 'fixture', model: 'fixture' } })
   if (gate === 'disabled') f.config.lifecycleEnabled = false
   else child.agent.ctx.on('agent/pre-step', async ({ agent }, next) => {
     if (gate === 'reject') return { kind: 'reject' }
@@ -1403,3 +1399,4 @@ it.runIf(supportsSnapshotCompaction)('refreshes a frozen snapshot left in the su
     } finally { await handle.dispose() }
   } finally { await f.close() }
 })
+

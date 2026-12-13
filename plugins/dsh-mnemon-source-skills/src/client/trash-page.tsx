@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SelectField, SidebarModal } from 'dsh-mnemon/client'
 import type { SkillRootKind, TrashEntry, TrashRestoreInput, TrashRestorePreview } from '../contracts.ts'
 import { css, errorText, MnemonTooltip, stamp, useT } from './presentation.ts'
@@ -200,3 +200,4 @@ function PurgeDialog(props: { entry: TrashEntry; busy: boolean; writable: boolea
     <Field label={t('trash.confirmName', { name: props.entry.name })}>{control => <input {...control} value={name} onChange={event => setName(event.target.value)} />}</Field>
   </SidebarModal>
 }
+

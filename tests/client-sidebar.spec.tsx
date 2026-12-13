@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Context } from '@deepseek-ai/cordis'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createContext, createElement, useContext, useSyncExternalStore, type ComponentType, type ReactElement, type ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -956,3 +956,4 @@ describe('native Sidebar panel integration', () => {
     expect(document.querySelector('[data-dsh-mnemon-entry]')).toBeNull()
   })
 })
+

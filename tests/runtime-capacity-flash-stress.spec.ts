@@ -315,7 +315,7 @@ async function harness(scenario: string, multipleDestinations: boolean) {
   }
   const finish = async () => {
     await Promise.all(audits)
-    report.taskAgentsRemaining = ctx.agents.roots().filter(agent => !parents.includes(agent)).length
+    report.taskAgentsRemaining = ctx.agents.list().filter(agent => !parents.includes(agent)).length
     expect(wireErrors).toEqual([])
     expect(report.modelsReturned).toEqual([MODEL])
     expect(report.toolErrors).toEqual([])
@@ -369,7 +369,7 @@ describe.skipIf(!enabled)('real DeepSeek V4 Flash Runtime pressure', () => {
   it('continues archiving through Flash routing with no user sessions open', async () => {
     const f = await harness('no-session-four-spaces', true)
     for (const handle of f.parentHandles) await handle.dispose()
-    expect(f.ctx.agents.roots()).toHaveLength(0)
+    expect(f.ctx.agents.list()).toHaveLength(0)
     const write = createWriteHandler(f.live, f.lifecycle)
     for (let round = 0; round < Math.max(2, Math.floor(rounds / 2)); round++) {
       for (const domain of domains) for (const item of f.batch(domain, round)) {
@@ -379,8 +379,9 @@ describe.skipIf(!enabled)('real DeepSeek V4 Flash Runtime pressure', () => {
         f.recordWrite((result as { ok: true; value: RuntimeMemoryMutationResult }).value, item.content)
       }
       await f.checkpoint(round)
-      expect(f.ctx.agents.roots()).toHaveLength(0)
+      expect(f.ctx.agents.list()).toHaveLength(0)
     }
     await f.finish()
   }, 1200000)
 })
+

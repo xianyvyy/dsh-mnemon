@@ -33,7 +33,7 @@ import { MNEMON_COMPONENT_STATUS_SLOT } from './component-ui.tsx'
 import { Callout, Reveal, useToast } from './feedback.tsx'
 import { MnemonTooltip } from './tooltip.tsx'
 import feedbackCss from './MnemonFeedback.module.css'
-import { Button, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SelectField } from './page-controls.tsx'
 import { isRecord, jsonRecord } from './is-record.ts'
 import sidebarCss from './MnemonSidebarView.module.css'
@@ -650,3 +650,4 @@ function MnemonWorkspace({ connection, settingsScope, sessionId, workspaceId, wo
     </main>
   )
 }
+

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type JSX } from 'react'
-import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { isDefaultSourceInstance, type ClientConnectionHandle, type ClientSettingsScope, type ClientSettingsSnapshot, type Config, type StatusView } from "../host/protocol.ts"
 import { MnemonClient } from './api.ts'
 import { dispatchMnemonAnchor } from './anchor.ts'
@@ -419,3 +419,4 @@ export const MnemonSaveAction = memo(function MnemonSaveAction({ messageId, sess
     </div>
   )
 })
+

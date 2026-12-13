@@ -137,6 +137,7 @@ describe('built browser client bundles', () => {
       'react/jsx-runtime': await import('react/jsx-runtime'),
       'react-dom': await import('react-dom'),
       '@deepseek-ai/dsh-client-ui-primitives': await import('@deepseek-ai/dsh-client-ui-primitives'),
+      '@deepseek-ai/dsh-client-ui-primitives/client': await import('@deepseek-ai/dsh-client-ui-primitives'),
     }
     const starterExports = (require('./fixtures/dsh-mnemon-client-0.5.31-exports.json') as { exports: string[] }).exports
     const starter = loadMemoryClientArtifact<Record<string, unknown>>(CLIENT_BUNDLES[0].path, sharedDependencies)
@@ -152,3 +153,4 @@ describe('built browser client bundles', () => {
     }
   })
 })
+

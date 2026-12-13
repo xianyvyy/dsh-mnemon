@@ -6,7 +6,7 @@ import { Reveal } from './feedback.tsx'
 import type { MnemonKey } from './locales.ts'
 import type { MnemonClientContext } from './dsh-context.ts'
 import css from './MnemonTurnTail.module.css'
-import { IconChevronDownOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { MemoryIcon } from './memory-icon.tsx'
 import { MnemonTooltip } from './tooltip.tsx'
 
@@ -177,3 +177,4 @@ export const MnemonTurnTail = memo(function MnemonTurnTail({ turn, seq, sessionI
     </div>
   )
 })
+

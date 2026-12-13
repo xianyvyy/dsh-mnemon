@@ -1,7 +1,7 @@
 import { css, MnemonTooltip, sidebarCss, useT } from './presentation.ts'
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Insight, MemoryProviderId, MemoryReadSource } from '../contracts.ts'
 import { type MnemonKey, type MnemonTranslate, appearanceClass, SidebarModal } from 'dsh-mnemon/client'
 
@@ -141,3 +141,4 @@ export function InsightCard(props: {
     </>
   )
 }
+

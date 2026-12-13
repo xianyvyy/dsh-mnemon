@@ -1,7 +1,7 @@
 import { css, SafeReveal, useT } from './presentation.ts'
 import type { JSX } from 'react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { CATEGORIES, type Category, type MemorySpaceView } from '../contracts.ts'
 import type { MemorySpacesPageClient } from './api.ts'
 import { message, SidebarModal, EmptyState, SelectField, TaskAgentTag, WriteReceipt } from 'dsh-mnemon/client'
@@ -78,3 +78,4 @@ export function RememberPage(props: { client: MemorySpacesPageClient; agentAvail
 
   return <SidebarModal title={t('remember.title')} description={t('remember.description')} busy={busy} onClose={props.onClose} footer={props.writeEnabled ? <div className={css.modalFooterActions}><button type="button" data-dialog-close className={css.secondaryButton} disabled={busy} onClick={props.onClose}>{t(outcome === null ? 'common.cancel' : 'common.close')}</button><button type="submit" form={rememberFormId} className={css.primaryButton} disabled={busy || candidate === '' || !props.agentAvailable || answered}>{supervising ? t('remember.processing') : t('remember.action')}</button></div> : undefined}>{props.writeEnabled ? composer : <EmptyState glyph="⊘" title={t('remember.readOnlyTitle')}>{t('remember.readOnlyText')}</EmptyState>}</SidebarModal>
 }
+

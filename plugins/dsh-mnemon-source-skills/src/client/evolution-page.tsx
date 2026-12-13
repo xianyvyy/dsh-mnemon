@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Button, DiffBlock, IconSettingsOutlineRegular, IconSparkleRegular, SegmentedControl, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, DiffBlock, IconSettingsOutlineRegular, IconSparkleRegular, SegmentedControl, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { appearanceClass, SelectField } from 'dsh-mnemon/client'
 import type { AutoAdoptionEvent, BacktestRun, DraftView, ModelRoute, SkillDraft, SkillRootKind, SkillSuggestion, SuggestionStatus, SuggestionView, Trajectory } from '../contracts.ts'
 import { modelOptionPick, modelOptionValue, useModelChoice } from './model-choice.tsx'
@@ -496,3 +496,4 @@ function AutoAdoptionHistory(props: { events: AutoAdoptionEvent[] }): JSX.Elemen
     <Fold title={t('evolution.auto.history')}><ol>{props.events.map((event, index) => <li key={index}>{stamp(event.at)} · {describe(event)}</li>)}</ol></Fold>
   </section>
 }
+

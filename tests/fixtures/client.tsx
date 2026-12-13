@@ -1,4 +1,4 @@
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { createElement, useEffect, useMemo, type ComponentProps, type ComponentType } from 'react'
 import { installRuntimeMemoryUI } from 'dsh-mnemon-source-runtime/client'
 import { installDocumentsMemoryUI } from 'dsh-mnemon-source-documents/client'
@@ -85,3 +85,4 @@ export function sourceTransport(domain: (channel: string, endpoint: string, payl
     return wrap(!response.ok ? response : { ok: true, value: { revision: 'r1', value: response.value } })
   }
 }
+

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Button, PathLabel } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, PathLabel } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { MNEMON_PACK_COMPONENTS, type ClientConnectionHandle, type ClientSettingsScope, type Config, type SettingsOperation } from '../host/protocol.ts'
 import type { MemoryPluginEntryView, MemoryViewDashboard } from '../host/view-protocol.ts'
 import { componentCopy } from './component-copy.ts'
@@ -254,3 +254,4 @@ export function MnemonStorageSection(props: MnemonStorageSectionProps): JSX.Elem
     </div>
   </section>
 }
+

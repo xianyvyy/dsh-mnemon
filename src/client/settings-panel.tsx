@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX } from 'react'
-import { Button, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MnemonTranslate } from './locales.ts'
 import css from './MnemonSettingsCard.module.css'
 import { message } from './page-kit.tsx'
@@ -71,3 +71,4 @@ export function PanelActions(props: { dirty: boolean; saving: boolean; invalid: 
     </Button>
   </div>
 }
+

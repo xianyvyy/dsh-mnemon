@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { createContext, useContext } from 'react'
-import { IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { translateZh, type LocalePreference, type MnemonTranslate } from './locales.ts'
 import { MnemonDialog, type MnemonDialogProps } from './MnemonDialog.tsx'
 import { MnemonTooltip } from './tooltip.tsx'
@@ -96,3 +96,4 @@ export function EmptyState(props: { glyph: string; title: string; children: stri
 
 export const memoryPageStyles: Readonly<Record<string, string>> = { ...css, ...runtimeCss, ...documentsCss, ...spacesCss }
 export const memorySidebarStyles: Readonly<Record<string, string>> = { ...sidebarCss, ...runtimeSidebarCss, ...documentsSidebarCss, ...spacesSidebarCss }
+

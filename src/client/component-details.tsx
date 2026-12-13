@@ -1,6 +1,6 @@
 import { useEffect, useRef, type JSX, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Button, IconChevronLeftOutlineRegular, Modal, StateDot, Tag, TextShimmer, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronLeftOutlineRegular, Modal, StateDot, Tag, TextShimmer, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MemoryJsonValue } from '../core/contracts/index.ts'
 import type { MemoryPluginEntryView, MemoryViewDashboard } from '../host/view-protocol.ts'
 import { isExperimental, isShipped, nameList } from './component-copy.ts'
@@ -158,3 +158,4 @@ export function MainChoice(props: { selected: boolean; disabled: boolean; t: Mne
     ? <Tag tone="solid">{props.t('details.currentMain')}</Tag>
     : <Button variant="outline" size="sm" disabled={props.disabled} onClick={props.onChoose}>{props.t('details.useMain')}</Button>
 }
+

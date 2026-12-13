@@ -283,7 +283,7 @@ async function runScenario(multipleSpaces: boolean) {
         } finally { await handle.dispose() }
       }))
     }
-    report.taskAgentsRemaining = ctx.agents.roots().length
+    report.taskAgentsRemaining = ctx.agents.list().length
     expect(report.taskAgentsRemaining).toBe(0)
     expect(await wire.drain()).toEqual([])
     expect(report.modelsReturned).toEqual([MODEL])
@@ -317,3 +317,4 @@ describe.skipIf(!enabled)('automatic memory quality with real DeepSeek V4 Flash'
   it('evaluates natural developer work across four sessions with one shared cold space', async () => { await runScenario(false) }, 1800000)
   it('evaluates the same work with four preconfigured topic spaces', async () => { await runScenario(true) }, 1800000)
 })
+

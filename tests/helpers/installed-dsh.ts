@@ -49,7 +49,7 @@ export async function loadTools(ctx: Context, mode: 'native' | 'both' = 'native'
   }
   if (typeof prototype.setExecutor !== 'function') {
     await ctx.plugin(ToolRuntime, { mode })
-    return async scope => { scope.tools.presentAs('ptc') }
+    return async scope => { (scope.tools as unknown as { presentAs?: (mode: string) => void }).presentAs?.('ptc') }
   }
   const [native, ptc] = await Promise.all([
     import(host.resolve('@deepseek-ai/dsh-tool-executor-native')),
@@ -63,15 +63,15 @@ export async function loadTools(ctx: Context, mode: 'native' | 'both' = 'native'
 /** Execute a single fixture probe through the Host's real guarded execution pipeline. */
 export async function executeTool(ctx: Context, input: ToolExecutionInput): Promise<ToolExecutionResult> {
   const tools = ctx.tools as typeof ctx.tools & { setExecutor?: unknown; setRoot?: unknown }
-  if (typeof tools.setExecutor !== 'function' && typeof tools.setRoot !== 'function') return tools.execute(input)
-  // The executor-based Host accepts model-call batches, including for calls outside a turn.
+  if (typeof tools.setExecutor !== 'function' && typeof tools.setRoot !== 'function') {
+    return (tools.execute as unknown as (input: ToolExecutionInput) => Promise<ToolExecutionResult>)(input)
+  }
+  // The executor/root Hosts accept model-call batches, including for calls outside a turn.
   const batchTools = tools as unknown as {
     execute(input: unknown): Promise<{ results: { callId: string; result: ToolExecutionResult }[] }>
     resolve?(input: unknown): Promise<{ dispose(): void }>
   }
-  // Master admits conditional Team tools per model step. Reproduce that admission
-  // for this synthetic call; an unadmitted out-of-turn call correctly rejects them.
-  const toolSet = input.agent === undefined ? undefined : await batchTools.resolve?.({
+  const toolSet = input.agent === undefined || typeof batchTools.resolve !== 'function' ? undefined : await batchTools.resolve({
     agent: input.agent, modelSelection: input.agent.options, signal: input.signal,
   })
   try {
@@ -81,7 +81,7 @@ export async function executeTool(ctx: Context, input: ToolExecutionInput): Prom
       signal: input.signal,
       ...(toolSet === undefined ? {} : { toolSet }),
     })
-    const result = batch.results.find(result => result.callId === input.callId)
+    const result = batch.results.find(candidate => candidate.callId === input.callId)
     if (!result) throw new Error(`DSH omitted the result of fixture call ${input.callId}`)
     return result.result
   } finally { toolSet?.dispose() }

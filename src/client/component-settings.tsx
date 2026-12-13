@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type JSX } from 'react'
-import { Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { RUNTIME_MEMORY_LIMIT_MAX_BYTES, RUNTIME_MEMORY_LIMITS } from 'dsh-mnemon-source-runtime/contracts'
 import {
   DEFAULT_IDLE_REVIEW,
@@ -417,3 +417,4 @@ function IdleReviewRows(props: {
     </div>}
   </>
 }
+

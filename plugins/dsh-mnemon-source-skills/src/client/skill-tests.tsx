@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Button, Checkbox, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SidebarModal } from 'dsh-mnemon/client'
 import type { BacktestRun, EvalCase, ModelRoute } from '../contracts.ts'
 import type { CaseDraft } from './api.ts'
@@ -174,3 +174,4 @@ function CaseEditor(props: { initial: CaseDraft; busy: boolean; onClose: () => v
     </div>
   </SidebarModal>
 }
+

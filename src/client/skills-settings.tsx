@@ -1,6 +1,6 @@
 import type { SkillRootKind } from 'dsh-mnemon-source-skills/contracts'
 import { useEffect, useId, useMemo, useRef, useState, type JSX } from 'react'
-import { Button, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   DEFAULT_SKILLS_CONFIG,
   namedToolInstance,
@@ -727,3 +727,4 @@ export function SkillsSettings(props: {
     <WriteFailure error={evolution.failed ?? allowCreate.failed ?? allowUpdate.failed ?? linkedUpdates.failed ?? autoBacktest.failed ?? autoAdopt.failed ?? hints.failed ?? sidebar.failed} t={t} />
   </section>
 }
+

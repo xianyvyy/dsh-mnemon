@@ -84,7 +84,7 @@ describe('standalone plugin repository boundary', () => {
     if (viewExtensions.has(name)) {
       expect(manifest.peerDependencies[threeTierOwner]).toBeUndefined()
       expect(manifest.dsh?.bundle?.patch).toBe('./cordis.patch.yml')
-      const patch = readFileSync(join(directory, 'cordis.patch.yml'), 'utf8')
+      const patch = readFileSync(join(directory, 'cordis.patch.yml'), 'utf8').replace(/\r\n/gu, '\n')
       expect(patch).toContain(`name: ${name}`)
       expect(patch).toContain('disabled: true')
     }
@@ -227,7 +227,7 @@ describe('component package metadata', () => {
   })
 
   it('gives every component row the Starter declares a page of its own', () => {
-    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/gu, '\n')
     const rows = [...patch.matchAll(/- id: ([\w-]+)\n\s+name: (dsh-mnemon-(?:source|strategy)-[\w-]+)/gu)]
     expect(rows.map(row => ({ rowId: row[1], packageName: row[2] }))).toEqual(STARTER_COMPONENT_ROWS)
     expect(rows.map(row => row[2]).sort()).toEqual(components.map(plugin => plugin.packageName).sort())
@@ -248,7 +248,7 @@ describe('component package metadata', () => {
   })
 
   it('names the shipped enhancements and the packages whose own bundle patch registers their row', () => {
-    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/gu, '\n')
     const enhancements = components.filter(plugin => plugin.roles.includes('strategy-extension')).map(plugin => plugin.packageName)
     expect([...STARTER_ENHANCEMENT_PACKAGES].sort()).toEqual(enhancements.sort())
     for (const name of STARTER_ENHANCEMENT_PACKAGES) expect(patch, name).toMatch(new RegExp(`name: ${name}\n\\s+disabled: true\n`, 'u'))
@@ -258,7 +258,8 @@ describe('component package metadata', () => {
   })
 
   it('installs Mnemon Native under the id Memory Spaces knows it by', () => {
-    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/gu, '\n')
     expect(patch).toMatch(new RegExp(`- use: dsh-mnemon-provider-mnemon-native\n\\s+instanceId: ${NATIVE_PROVIDER_ID}\n`, 'u'))
   })
 })
+

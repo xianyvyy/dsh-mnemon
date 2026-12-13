@@ -1,7 +1,7 @@
 import { Component, createElement, type ErrorInfo, type JSX, type ReactNode } from 'react'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
-import { IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientSettingsScope, Config, SkillsConfig } from '../host/protocol.ts'
 import { MNEMON_ANCHOR_EVENT, type MnemonAnchor } from './anchor.ts'
 import type { MnemonActionSeat } from './action-seat.ts'
@@ -114,3 +114,4 @@ export function mountSkillsPanel(ctx: MnemonClientContext, services: SkillsPanel
     seat.set(false)
   }
 }
+

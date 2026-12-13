@@ -1,5 +1,5 @@
 import { cloneElement, createElement, useMemo, type JSX, type ReactElement } from 'react'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import * as mnemonClient from 'dsh-mnemon/client'
 import { memoryPageStyles, memorySidebarStyles, useLocale, useT as useSharedT, type MnemonKey, type MnemonTooltipProps } from 'dsh-mnemon/client'
 import copy from '../../presentation/locales.json' with { type: 'json' }
@@ -136,3 +136,4 @@ export function stamp(iso: string | undefined): string {
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+

@@ -4,9 +4,12 @@ import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
 import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId, SessionLogOffset, type Session } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry, {
-  type ProjectionCheckpoint,
   type ProjectionDefinition,
 } from '@deepseek-ai/dsh-session-projection'
+
+// DSH 0.2 persisted checkpoints through registry methods that DSH 0.3 removed.
+// Keep the legacy shape for the compatibility branch below.
+type ProjectionCheckpoint = Record<string, { ver: number; seq: number; val: unknown }>
 import { snapshotSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -123,7 +126,10 @@ describe('Mnemon subagent token usage host registry', () => {
     await ctx.plugin(SessionProjectionRegistry)
     const registry = ctx.get('sessionProjections') as unknown as SessionProjectionRegistry & {
       getProjections?(subject: unknown): { asOfSeq: number; values: Record<string, unknown> }
-      restore?: SessionProjectionRegistry['restore']
+      checkpoint?(session: Session): ProjectionCheckpoint
+      viewCheckpoint?(checkpoint: ProjectionCheckpoint): Record<string, Record<string, unknown>>
+      restoreFloor?(checkpoint: ProjectionCheckpoint): number | undefined
+      restore?(checkpoint: ProjectionCheckpoint, events: readonly unknown[], floor: unknown, header: unknown, inheritedEventCount: unknown): { snapshot: { asOfSeq: number; values: Record<string, unknown> }; checkpoint: ProjectionCheckpoint }
     }
     await Promise.resolve(registry.register(definition))
     const sessions = ctx.get('sessions') as unknown as {
@@ -219,24 +225,24 @@ describe('Mnemon subagent token usage host registry', () => {
       })
       return
     }
-    const checkpoint = JSON.parse(JSON.stringify(registry.checkpoint(session)))
-    expect(registry.viewCheckpoint(checkpoint)).toEqual({ [key]: {
+    const checkpoint = JSON.parse(JSON.stringify(registry.checkpoint!(session)))
+    expect(registry.viewCheckpoint!(checkpoint)).toEqual({ [key]: {
       uncachedInputTokens: 10, outputTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 4,
     } })
 
     usage(session, 0, 12, 5)
     usage(session, 1, 7, 1)
     const restarted = (await harness()).registry
-    const floor = restarted.restoreFloor(checkpoint)!
+    const floor = restarted.restoreFloor!(checkpoint)!
     const restored = restarted.restore!(checkpoint, session.snapshotEvents().slice(floor), floor, session.header, session.inheritedEventCount)
 
     expect(restored.snapshot).toEqual({ asOfSeq: session.seq - 1, values: { [key]: expectedUsage } })
-    expect(restored.checkpoint).toEqual(registry.checkpoint(session))
+    expect(restored.checkpoint).toEqual(registry.checkpoint!(session))
     expect(restored.checkpoint[key]?.ver).toBe(1)
     expect(restored.checkpoint[key]?.val).toMatchObject({
       descriptorSeen: true, totals: expectedUsage, last: { turn: 1, step: 1 },
     })
-    expect(registry.viewCheckpoint(checkpoint)[key]?.uncachedInputTokens).toBe(10)
+    expect(registry.viewCheckpoint!(checkpoint)[key]?.uncachedInputTokens).toBe(10)
   })
 
   it('emits validated child-local changes without duplicate streaming samples', async () => {
@@ -275,8 +281,8 @@ describe('Mnemon subagent token usage host registry', () => {
       [key]: { ver: 0, seq: (session.seq - 1) as ProjectionCheckpoint[string]['seq'], val: null },
     }
 
-    expect(registry.restoreFloor(checkpoint)).toBe(0)
-    expect(registry.viewCheckpoint(checkpoint)).toEqual({})
+    expect(registry.restoreFloor!(checkpoint)).toBe(0)
+    expect(registry.viewCheckpoint!(checkpoint)).toEqual({})
     expect(registry.restore!(checkpoint, session.snapshotEvents(), SessionLogOffset(0), session.header, session.inheritedEventCount).snapshot.values).toEqual({ [key]: expectedUsage })
   })
 })
@@ -406,3 +412,5 @@ describe('Mnemon subagent catalog token override', () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1)
   })
 })
+
+

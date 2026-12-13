@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type JSX } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientConnectionHandle, MnemonPackExport, MnemonPackPreview, MnemonPackTarget } from "../host/protocol.ts"
 import { MnemonClient } from './api.ts'
 import type { MnemonTranslate } from './locales.ts'
@@ -185,3 +185,4 @@ export function MnemonPackSection({ client: sharedClient, connection, sessionId,
     </div>
   </div>
 }
+

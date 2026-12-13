@@ -6,8 +6,8 @@ import * as cordis from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import * as store from '@deepseek-ai/dsh-client-store'
 import type { ConversationNodeAssembler, ConversationNodeDefinition, ConversationViewDefinition, ConversationViewNode } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import * as primitives from '@deepseek-ai/dsh-client-ui-primitives'
-import * as slots from '@deepseek-ai/dsh-client-ui-slots'
+
+import * as slots from '@deepseek-ai/dsh-client-ui-slots/client'
 import LlmRuntime, { LlmAdapter, createUserMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
@@ -31,8 +31,19 @@ import { ReviewAdapter, type ReviewReply } from './helpers/review-adapter.ts'
 import { JsonlSessionPersistence } from './helpers/dsh-plugins.ts'
 import { dsh021, executeTool, loadAgentLoop, loadSessionStore, loadTools, loadWorkingDirectory, requireDsh } from './helpers/installed-dsh.ts'
 
+const primitives: Record<string, unknown> = {}
 const spawn = await import(requireDsh.resolve('@deepseek-ai/dsh-subagent-spawn-in-process'))
 const fork = await import(requireDsh.resolve('@deepseek-ai/dsh-subagent-fork-in-process'))
+
+/** Read the tool schema surface across DSH 0.2 (`schemas()`) and 0.3 (`getAll()`). */
+function toolsSchemas(tools: unknown, scope?: unknown): unknown {
+  const candidate = tools as {
+    schemas?: (scope?: unknown) => unknown
+    getAll?: (scope?: unknown) => readonly { schema?: unknown }[]
+  }
+  if (typeof candidate.schemas === 'function') return candidate.schemas(scope)
+  return candidate.getAll?.(scope).map(entry => entry.schema) ?? []
+}
 const sessionApi = await import(requireDsh.resolve('@deepseek-ai/dsh-session'))
 const format = await import(requireDsh.resolve('@deepseek-ai/dsh-session-format-v3-to-v4'))
 const ptc = await import(requireDsh.resolve('@deepseek-ai/dsh-ptc-runtime-node'))
@@ -188,7 +199,7 @@ async function assertReloadable(f: Awaited<ReturnType<typeof fixture>>) {
   for (const event of events) {
     if (event.type === 'turn/start' || event.type === 'turn/end' || event.type === 'step/end') openStep = false
     if (event.type === 'step/start') openStep = true
-    if (event.type === 'tool/ptc-dispatch-start') expect(openStep, 'PTC dispatch must have an owning step (issue 602)').toBe(true)
+    if ((event.type as string) === 'tool/ptc-dispatch-start') expect(openStep, 'PTC dispatch must have an owning step (issue 602)').toBe(true)
   }
   format.restoreReleasedV4Artifact({ header, inheritedEventCount: 0, events }, sessionApi.KNOWN_SESSION_EVENT_TYPES)
   // Exercise the actual persisted reader too: an empty surface assertion
@@ -256,7 +267,7 @@ it('keeps a completed PTC conversation loadable after automatic review', async (
     await f.turn()
     const closed = f.parent.session.snapshotEvents()
     await vi.advanceTimersByTimeAsync(5_000)
-    await vi.waitFor(() => expect(f.parent.session.snapshotEvents().some(event => event.type === 'tool/ptc-dispatch')).toBe(true), { timeout: 10_000 })
+    await vi.waitFor(() => expect(f.parent.session.snapshotEvents().some(event => (event.type as string) === 'tool/ptc-dispatch')).toBe(true), { timeout: 10_000 })
     await vi.waitFor(() => expect(f.coordinator.snapshot().reviews).toBe(1), { timeout: 10_000 })
     await assertReloadable(f)
     expect(f.parent.session.snapshotEvents().filter(event => event.type.startsWith('tool/'))).toEqual(closed.filter(event => event.type.startsWith('tool/')))
@@ -360,8 +371,8 @@ it.skipIf(!hasStandaloneAutoReview).each([
     expect(await f.foreground()).toBe(1)
     expect(await f.foreground()).toBe(2)
     const parentEvents = f.parent.session.snapshotEvents()
-    expect(parentEvents.filter(event => (event.type === 'tool/ptc-dispatch-start' || event.type === 'tool/ptc-dispatch')
-      && event.data.name === 'mnemon_subagent_result')).toEqual([])
+    expect(parentEvents.filter(event => ((event.type as string) === 'tool/ptc-dispatch-start' || (event.type as string) === 'tool/ptc-dispatch')
+      && (event as { data?: { name?: string } }).data?.name === 'mnemon_subagent_result')).toEqual([])
     expect(f.coordinator.reviewAccessStatus(f.parent as unknown as HostAgent)).toEqual({
       state: 'available', checkedAt: expect.any(String),
     })
@@ -446,7 +457,7 @@ it('drains a timed-out PTC audit event before allowing step/end', async () => {
   try {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     await f.turn()
-    f.parent.ctx.on('tools/ptc-dispatch-log', async (_dispatch, next) => {
+    f.parent.ctx.on('tools/ptc-dispatch-log' as never, async (_dispatch: unknown, next: () => Promise<unknown>) => {
       await new Promise<void>(resolve => { release = resolve })
       return next()
     })
@@ -512,7 +523,7 @@ it.each([false, true])('requires its exact handler and both authoritative tool o
     await f.duringStep(async () => {
       const agent = f.parent as unknown as HostAgent
       const signal = new AbortController().signal
-      const schemas = JSON.stringify(f.parent.ctx.tools.schemas(f.parent))
+      const schemas = JSON.stringify(toolsSchemas(f.parent.ctx.tools, f.parent))
       const surface = [...f.parent.session.surface.nodes]
       const shortcut = f.parent.ctx.on('tools/execute', async () => ({ isError: false, value: { recorded: true }, content: [] }))
       expect(await f.coordinator.checkReviewAccess(agent, signal)).toBe(false)
@@ -538,7 +549,7 @@ it.each([false, true])('requires its exact handler and both authoritative tool o
       expect(f.children).toEqual([])
       expect(f.modelCalls).toEqual([])
       expect(f.parent.session.surface.nodes).toEqual(surface)
-      expect(JSON.stringify(f.parent.ctx.tools.schemas(f.parent))).toBe(schemas)
+      expect(JSON.stringify(toolsSchemas(f.parent.ctx.tools, f.parent))).toBe(schemas)
     })
   } finally { await f.close() }
 })
@@ -897,3 +908,8 @@ describe('retired memory snapshot client projection', () => {
     })
   })
 })
+
+
+
+
+

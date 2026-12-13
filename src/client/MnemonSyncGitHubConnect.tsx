@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Button, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MnemonSyncGitHubRepository, MnemonSyncGitHubStatus } from '../host/protocol.ts'
 import { message } from './page-kit.tsx'
 import css from './MnemonSettingsCard.module.css'
@@ -142,3 +142,4 @@ export function GitHubConnect(props: RepositoryEditorProps & { github: MnemonSyn
     {failed !== null && <p className={css.error} role="alert">{failed}</p>}
   </>
 }
+

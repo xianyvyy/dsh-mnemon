@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Button, Checkbox, DiffBlock, IconChevronDownOutlineRegular, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, DiffBlock, IconChevronDownOutlineRegular, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SearchField, SelectField, SidebarModal } from 'dsh-mnemon/client'
 import { type CatalogView, type SkillDocument, type SkillInvocation, type SkillMergePreview, type SkillRenamePreview, type SkillRootKind, type SkillSummary, type SkillVersion } from '../contracts.ts'
 import { css, errorText, MnemonTooltip, points, stamp, useT } from './presentation.ts'
@@ -459,3 +459,4 @@ function CreateDialog(props: { context: SkillsPageContext; roots: readonly Skill
     </div>
   </SidebarModal>
 }
+

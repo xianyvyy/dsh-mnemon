@@ -6,11 +6,11 @@ The Starter pins a tested combination of official plugins. The table records ver
 
 | Component | Baseline | What is verified |
 |---|---|---|
-| DSH 0.3.0 preview CI host | `0.3.0-alpha.1` | Installed-Host suite, packed Starter activation, Headless, Web (standard and PTC), and live WebUI verified on Node 24. DSH 0.3.0 requires Node `^24.22.3 \|\| >=26.13.1`. |
+| DSH 0.3.0 RC desktop host | `0.3.0-rc.1` | Fork-verified installed-Host suite, desktop profile activation, Memory System UI, and live memory tools on Windows. |
 | DSH 0.2.2 CI hosts | `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.5` | Installed-Host suites run on Node 24.22.2. DSH 0.2.2 requires Node >=24.9.0. |
 | DSH 0.2.2 release checks | `0.2.2-rc.3`, `0.2.2-rc.4` | v0.5.48 verified Web installation, upgrade and data retention on both versions and ran the installed-Host suite on rc.4. |
 | Inspected DSH source snapshot | `fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159` | Separate Node 24 verification against the unmodified source build, including live-model WebUI tasks. This identifies one master commit, not every source build or alpha. |
-| DSH development baseline | `0.2.1-rc.5` | Pinned development dependencies and an installed-Host CI target on Node 22.19. |
+| DSH development baseline | `0.3.0-rc.1` | Pinned development dependencies and the desktop 0.3 RC host. |
 | DSH earlier supported hosts | `0.2.0-rc.2`, `0.2.1-rc.3` | CI runs every root test against these installed packages. See [DSH 0.2.0 and 0.2.1](#dsh-020-and-021) for version differences; the supported range still admits 0.2.1-rc.1 and rc.2. |
 | Node.js | `22.19` and `24` | Source CI and packed-artifact CI respectively; development requires `^22.19.0 \|\| >=24.11.0` |
 | Node.js 20 | Public package imports only | Does not establish that the DSH Host runs on Node 20 |
@@ -225,3 +225,4 @@ The [WebUI media gallery](../../assets/webui/README.md) covers bilingual desktop
 ### Older hosts
 
 See the [installation gallery](../../assets/install/README.md) and [CHANGELOG.md](../../../CHANGELOG.md) for historical release records on earlier DSH hosts.
+

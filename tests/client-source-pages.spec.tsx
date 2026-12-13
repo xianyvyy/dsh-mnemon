@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -577,3 +577,4 @@ describe('Source Client presentation conformance', () => {
     expect(setPropertySpy.mock.calls.filter(([prop]) => prop === '--dsh-select-menu-max')).toHaveLength(1)
   })
 })
+

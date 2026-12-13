@@ -29,7 +29,7 @@ type Respond = (options: GenerateOptions) => Reply | Promise<Reply>
 
 function nativeToolEntries(ctx: Context) {
   const tools = ctx.tools as typeof ctx.tools & { getAll?(): readonly unknown[] }
-  return tools.getAll?.() ?? tools.schemas()
+  return tools.getAll?.() ?? (tools as unknown as { schemas?: () => readonly unknown[] }).schemas?.() ?? []
 }
 
 class ScriptedAdapter extends LlmAdapter {
@@ -505,3 +505,4 @@ it('applies live write confirmation to an already-pinned View (#140)', async () 
     expect(await f.graph.source('runtime').read('snapshot')).toMatchObject({ entries: [] })
   } finally { await f.dispose() }
 })
+

@@ -38,7 +38,7 @@ const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.
 }
 const lockfile = readFileSync(new URL('../pnpm-lock.yaml', import.meta.url), 'utf8')
 const workspaceConfig = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8')
-const bundlePatch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+const bundlePatch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/gu, '\n').replace(/\r\n/gu, '\n')
 
 const directories: string[] = []
 
@@ -173,7 +173,7 @@ describe('dsh-mnemon plugin composition', () => {
     root.provide('connection.authentication', { isAuthenticated: () => true })
     // Official Web profile scopes Connection to webRuntime; Mnemon must be
     // installable after this fiber has already started, without restarting it.
-    await root.plugin({ inject: ['webRuntime', 'connection.authentication'], apply: ctx => { new HostConnectionService(ctx, [], { isAuthenticated: () => true } as never) } })
+    await root.plugin({ inject: ['webRuntime', 'connection.authentication'], apply: ctx => { new HostConnectionService(ctx, []) } })
     const host = await root.plugin({ inject, apply: ctx => apply(ctx, { dataDir: dataDir() }) })
     const connectionFiber = [...root.registry.values()].flatMap(runtime => [...runtime.fibers])
       .find(fiber => fiber.parent === host.ctx && Object.hasOwn(fiber.inject, 'connection'))
@@ -356,7 +356,7 @@ describe('dsh-mnemon plugin composition', () => {
     expect(manifest.engines.dsh).toBe(`${legacyDsh020Peers} || >=0.3.0-alpha.1 <0.4.0-0`)
     expect(evaluatePluginCompatibility(manifest as never, {}, baseline)).toBeUndefined()
     for (const name of ['@deepseek-ai/dsh-app-boot', '@deepseek-ai/dsh-typert-protocol']) {
-      expect(manifest.peerDependencies[name]).toBe(legacyDsh020Peers)
+      expect(manifest.peerDependencies[name]).toBe(`${legacyDsh020Peers} || >=0.3.0-alpha.1 <0.4.0-0`)
     }
     // DSH's frontend provides its client UI packages to plugin clients at run time; DSH 0.2.1 installs no copy a peer could name.
     expect(manifest.peerDependencies['@deepseek-ai/dsh-client-ui-primitives']).toBeUndefined()
@@ -775,7 +775,7 @@ describe('explicit default Starter', () => {
     expect([runtimePlugin.name, documentsPlugin.name, spacesPlugin.name, strategyPlugin.name]).toEqual([
       'dsh-mnemon-source-runtime', 'dsh-mnemon-source-documents', 'dsh-mnemon-source-memory-spaces', 'dsh-mnemon-strategy-default-three-tier',
     ])
-    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/gu, '\n').replace(/\r\n/gu, '\n')
     expect(patch).toMatch(/- insert:\n(?:    #.*\n)*    - id: mnemon-bundle\n      name: dsh-mnemon\/bundle\n      group: true\n      disabled: !!js/u)
     expect(patch).not.toContain('mnemon-starter')
     expect(patch).not.toContain('inject:')
@@ -1026,3 +1026,4 @@ describe('profile generation imports against host-owned framework packages', () 
     } finally { rmSync(fixture.directory, { recursive: true, force: true }) }
   })
 })
+
